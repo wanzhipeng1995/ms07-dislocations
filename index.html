@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>位错的结构、运动、增殖、塞积与交割</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局:页头 + 8 个步骤;主画布(全宽);副画布 | 本步讲解(要点 + 推理链 + 试一试);控制;名词解释;原理与公式。 */
+:root{
+  --bg:#F1F1F5; --surface:#FFFFFF; --surface-2:#F5F5F9; --ink:#191A24; --muted:#5E6072; --line:#D8D9E3;
+  --accent:#4C3FB8; --accent-ink:#FFFFFF; --accent-soft:#E7E4FA;
+  --atom:#3B3D52; --pos:#E03131; --neg:#1C7ED6; --wave:#4C3FB8; --c1:#E8590C; --c2:#2B8A3E; --c3:#C2255C; --gap:#E03131;
+  --grid:rgba(25,26,36,.08); --tick:rgba(25,26,36,.45); --pill:rgba(255,255,255,.93); --canvas:#FBFBFD;
+  --f-ui:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--f-ui);font-size:15px;line-height:1.6}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:0;font-weight:750}
+.lede{margin:6px 0 0;color:var(--muted);max-width:86ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.tab small{font-size:11.5px;color:var(--muted)}
+.tab:hover{border-color:var(--accent)}
+.tab[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;padding:10px 14px 8px;flex-wrap:wrap}
+.panel-head b{font-size:14px;font-weight:650}
+.panel-head span{font-size:12px;color:var(--muted)}
+.cv{position:relative;width:100%;background:var(--canvas)}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#aBox{aspect-ratio:2.5/1;min-height:240px}
+#bBox{aspect-ratio:1.3/1}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:13px;margin:0;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.lesson h3{margin:0;font-size:17px}
+.lesson p{margin:0;font-size:14.5px}
+.lesson ul,.lesson ol{margin:0;padding-left:20px;font-size:14px}
+.lesson li+li{margin-top:3px}
+.chain{border-left:3px solid var(--accent);padding:6px 0 6px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chain .q{font-family:"Times New Roman",Times,serif;font-size:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-x:auto;white-space:nowrap}
+.chain .q small{font-family:var(--f-ui);font-size:12px;color:var(--muted);margin-left:8px}
+.try{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:14px}
+.try b{color:var(--accent)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 20px;align-items:end}
+.field{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.field label{font-size:13.5px}
+.field output{font-family:var(--f-num);font-size:13px;font-weight:600}
+.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.read{font-family:var(--f-num);font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;white-space:pre-wrap}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+.tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.55;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.tip b{color:var(--accent)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gloss div{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface-2);font-size:13.5px}
+.gloss div b{display:block;color:var(--accent);margin-bottom:2px}
+details.theory{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.theory>summary{cursor:pointer;padding:14px 16px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.theory>summary::-webkit-details-marker{display:none}
+details.theory>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details.theory[open]>summary::before{transform:rotate(45deg)}
+details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
+.tb{padding:0 16px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.tb h3{font-size:15px;margin:0 0 6px}
+.tb p{margin:0 0 8px}
+.eq{font-family:"Times New Roman",Times,serif;font-size:17px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
+@media (max-width:900px){.pair,.tb{grid-template-columns:minmax(0,1fr)} #aBox{aspect-ratio:1.6/1} .tab{flex:1 1 calc(50% - 8px)}}
+</style>
+</head>
+<body>
+<style>
+.ctab{border-collapse:collapse;font-size:13px;width:100%}
+.ctab th,.ctab td{border:1px solid var(--line);padding:3px 7px;text-align:center}
+.ctab th{background:var(--surface-2);color:var(--muted);font-weight:600}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">材料科学基础 · 徐恒钧(北工大)第三章 第二节 位错的结构 · 第三节 位错的运动 · 第六节 位错的增殖、塞积与交割(另取张联盟 3.3 的理论强度)· 交互演示</p>
+      <h1>位错:晶体滑移的“地毯褶皱”</h1>
+      <p class="lede">完整晶体整面滑移需要的应力比实测大 3~4 个数量级,于是人们提出了<span class="term" data-t="位错">位错</span>:滑移是一小段一小段推进的。本页从刃型、螺型、混合型位错的原子模型出发,讲柏氏矢量、位错受力、滑移与攀移,再讲位错如何增殖(弗兰克–瑞德源、双交滑移)、塞积和交割。带“拖动旋转”的三维图可以用手指或鼠标转动。</p>
+    </div>
+    <div class="tabs" role="group" aria-label="步骤" id="tabs"></div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head"><b id="aTitle"></b><span id="aSub"></span></div>
+    <div class="cv" id="aBox"><canvas id="cvA"></canvas></div>
+  </section>
+
+  <section class="pair">
+    <div class="panel">
+      <div class="panel-head"><b id="bTitle"></b><span id="bSub"></span></div>
+      <div class="cv" id="bBox"><canvas id="cvB"></canvas></div>
+    </div>
+    <div class="card lesson" id="lesson"></div>
+  </section>
+
+  <section class="card">
+    <h2>控制</h2>
+    <div class="ctl" id="ctl"></div>
+    <div class="btns" id="btns"></div>
+    <div class="read" id="read" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>名词解释(正文里带虚线下划线的词可以点开)</h2>
+    <div class="gloss" id="gloss"></div>
+  </section>
+
+  <details class="theory">
+    <summary>本节要点汇总<span>类型 · 柏氏矢量 · 受力 · 滑移与攀移 · 增殖 · 塞积 · 交割</span></summary>
+    <div class="tb">
+      <section><h3>三种位错</h3><p>刃型:b ⊥ 位错线,有多余半原子面,滑移面唯一,可滑移也可攀移。螺型:b ∥ 位错线,原子面成螺旋面,无确定滑移面,可交滑移,不能攀移。混合型:b 与位错线成任意角 θ,b_s = b cosθ,b_e = b sinθ。</p></section>
+      <section><h3>柏氏矢量</h3><div class="eq">b = (a/k)[uvw],|b| = (a/k)(u² + v² + w²)^{1/2}
+守恒性:一条位错线只有一个 b;节点处 b₁ = b₂ + b₃;位错线不能在晶体内部中断</div></section>
+      <section><h3>位错密度</h3><div class="eq">ρ_V = L/V,ρ_A = n/A(cm⁻²);退火 10⁶~10⁸,强烈冷变形 10¹⁰~10¹²</div></section>
+      <section><h3>位错受力</h3><div class="eq">F_d = τb,垂直于位错线并指向未滑移区</div></section>
+      <section><h3>弗兰克–瑞德源</h3><div class="eq">τ = Gb/2R,开动临界切应力 τ_c = Gb/L(弯成半圆时)</div></section>
+      <section><h3>塞积</h3><div class="eq">N = kπτ₀L/(Gb),领先位错处应力 τ = Nτ₀(螺型 k = 1,刃型 k = 1 − ν)</div></section>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, PI = Math.PI;
+const GL = {
+  '位错': '晶体中已滑移区与未滑移区的边界线,一维方向尺寸长、另两维很小的线缺陷;从微观看是以位错线为中心、直径 3~4 个原子间距的管道。',
+  '滑移': '在切应力作用下,晶体一部分相对另一部分沿一定晶面(滑移面)的一定晶向(滑移方向)平移,每次移动原子间距的整数倍。',
+  '滑移面': '发生滑移的晶面,通常是最密排面。',
+  '滑移方向': '滑移进行的晶向,通常是最密排方向。',
+  '滑移系': '一个滑移面与其上的一个滑移方向组成一个滑移系,如面心立方金属有 12 个滑移系。',
+  '临界分切应力': '开动晶体滑移系统所需的最小分切应力 τ_c。',
+  '理论切变强度': '按完整晶体整面刚性滑移模型算出的切变强度 τ_m = Gλ/2πa ≈ G/2π。',
+  '刃型位错': '有一个刀刃状多余半原子面的位错;位错线与柏氏矢量(滑移方向)垂直。',
+  '多余半原子面': '刃型位错中只插到滑移面为止的那半个原子面。',
+  '正刃型位错': '多余半原子面在滑移面以上的刃型位错,记作 ⊥。',
+  '负刃型位错': '多余半原子面在滑移面以下的刃型位错,记作 ⊤。',
+  '螺型位错': '位错线与柏氏矢量平行,位错线周围原子面形成螺旋面的位错;按右手或左手螺旋分为右旋和左旋。',
+  '混合型位错': '柏氏矢量与位错线既不垂直也不平行的位错,可分解为刃型分量 b sinθ 和螺型分量 b cosθ。',
+  '柏氏矢量': '1939 年柏格斯提出的位错特征矢量 b,表示位错引起的晶格畸变总量的大小和方向;只有位错才有柏氏矢量。|b| 称为位错强度。',
+  '柏氏回路': '在实际晶体中围绕位错线、逐个原子作的右旋闭合回路;在完整晶体中走同样步数时不闭合,终点指向起点的矢量就是柏氏矢量。',
+  '位错网': '位错在充分退火的金属中相互连接成的网络。',
+  '位错密度': '单位体积内位错线的总长度 ρ_V = L/V;常用穿过单位面积截面的位错数 ρ_A = n/A 表示,单位 cm⁻²。',
+  '节点': '几根位错线相交的点,流入节点的柏氏矢量之和等于流出节点的柏氏矢量之和。',
+  '攀移': '刃型位错沿垂直于滑移面方向的运动,靠原子(空位)扩散实现;是非守恒运动。',
+  '守恒运动': '运动后晶体体积不变的位错运动,即滑移。',
+  '交滑移': '螺型位错在原滑移面受阻时,离开原滑移面转到与之相交的另一个滑移面上继续滑移。',
+  '双交滑移': '交滑移后的螺型位错再一次交滑移回到与原滑移面平行的面上继续运动。',
+  '线张力': '位错线有缩短以降低能量的倾向,类似弦的张力,约为 Gb²/2;使弯曲位错线承受恢复力。',
+  '弗兰克–瑞德源': '两端被钉扎的位错段在切应力下弯曲、扩展、相遇抵消,不断放出位错环的增殖机制(F-R 源)。',
+  '位错塞积': '同一位错源放出的位错在滑移面上遇到障碍物(如晶界)时,在障碍物前排成的位错群;越靠近障碍越密集。',
+  '交割': '在不同滑移面上运动的位错相遇时互相切割,在位错线上形成一段或几段一个原子间距大小的折线。',
+  '割阶': '交割产生的、不在原位错滑移面上的小段折线;一般阻碍位错滑移,螺型位错的刃型割阶只能攀移而留下空位或间隙原子。',
+  '扭折': '交割产生的、仍在原位错滑移面上的小段折线,对位错运动影响不大。',
+  '切变模量': 'G,剪切应力与剪切应变之比。'
+};
+$('gloss').innerHTML = Object.entries(GL).map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('');
+const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+let tipFor = null;
+function showTip(el) { const t = el.dataset.t; tip.innerHTML = `<b>${t}</b><br>${GL[t] || ''}`; tip.hidden = false; const r = el.getBoundingClientRect(); const tw = tip.offsetWidth, th = tip.offsetHeight; let x = Math.min(window.innerWidth - tw - 12, Math.max(12, r.left)); let y = r.bottom + 6; if (y + th > window.innerHeight - 8) y = r.top - th - 6; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tipFor = el; }
+document.addEventListener('mouseover', e => { const el = e.target.closest('.term'); if (el) showTip(el); });
+document.addEventListener('mouseout', e => { const el = e.target.closest('.term'); if (el && tipFor === el) { tip.hidden = true; tipFor = null; } });
+document.addEventListener('click', e => { const el = e.target.closest('.term'); if (el) { if (tipFor === el && !tip.hidden) { tip.hidden = true; tipFor = null; } else showTip(el); } else if (!e.target.closest('.tip')) { tip.hidden = true; tipFor = null; } });
+
+const T = (w, l) => `<span class="term" data-t="${w}">${l || w}</span>`;
+/* ================= 画布工具 ================= */
+let C = {};
+const VARS = ['bg','surface','surface-2','ink','muted','line','accent','atom','pos','neg','wave','c1','c2','c3','gap','grid','tick','pill','canvas','f-ui','f-num'];
+function readColors() { const cs = getComputedStyle(document.documentElement); VARS.forEach(v => C[v] = cs.getPropertyValue('--' + v).trim()); }
+const cvs = {}; let dpr = 1;
+function setup(id) { const c = $(id); cvs[id] = { c, g: c.getContext('2d'), w: 0, h: 0 }; new ResizeObserver(() => { const r = c.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); Object.assign(cvs[id], { w: r.width, h: r.height }); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }).observe(c.parentElement); }
+['cvA', 'cvB'].forEach(setup);
+function begin(id) { const o = cvs[id]; o.g.setTransform(dpr, 0, 0, dpr, 0, 0); o.g.clearRect(0, 0, o.w, o.h); return o; }
+function arrow(g, x1, y1, x2, y2, col, lw = 2.2) {
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), hs = Math.min(9, L * .45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw;
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - Math.cos(a) * hs * .8, y2 - Math.sin(a) * hs * .8); g.stroke();
+  g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(a - .45) * hs, y2 - Math.sin(a - .45) * hs); g.lineTo(x2 - Math.cos(a + .45) * hs, y2 - Math.sin(a + .45) * hs); g.closePath(); g.fill();
+}
+function pill(g, txt, x, y, col, align = 'center', size = 12) {
+  g.font = `600 ${size}px ${C['f-ui']}`; const tw = g.measureText(txt).width + 10, h = size + 7;
+  const x0 = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x;
+  g.fillStyle = C.pill; g.beginPath(); g.roundRect ? g.roundRect(x0, y - h / 2, tw, h, 4) : g.rect(x0, y - h / 2, tw, h); g.fill();
+  g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 5, y + .5);
+}
+function txt(g, s, x, y, col, size = 12, align = 'center', base = 'middle', weight = 500) { g.font = `${weight} ${size}px ${C['f-ui']}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+// 通用坐标系
+function axes(g, W, H, o) {
+  const { x0, x1, y0, y1, L = 46, R = 14, T = 14, B = 30, xl = '', yl = '', xt = null } = o;
+  const pw = W - L - R, ph = H - T - B, X = x => L + (x - x0) / (x1 - x0) * pw, Y = y => T + ph - (y - y0) / (y1 - y0) * ph;
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.font = `10.5px ${C['f-num']}`; g.fillStyle = C.muted;
+  const ys = niceStep((y1 - y0) / 5); g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let y = Math.ceil(y0 / ys) * ys; y <= y1 + 1e-9; y += ys) { g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(L + pw, Y(y)); g.stroke(); g.fillText(+y.toFixed(2) + '', L - 5, Y(y)); }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  if (xt) xt.forEach(([v, s]) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(s, X(v), T + ph + 5); });
+  else { const xs = niceStep((x1 - x0) / 6); for (let x = Math.ceil(x0 / xs) * xs; x <= x1 + 1e-9; x += xs) { g.beginPath(); g.moveTo(X(x), T); g.lineTo(X(x), T + ph); g.stroke(); g.fillText(+x.toFixed(2) + '', X(x), T + ph + 5); } }
+  g.strokeStyle = C.tick; g.beginPath(); g.moveTo(L, T); g.lineTo(L, T + ph); g.lineTo(L + pw, T + ph); g.stroke();
+  g.fillStyle = C.muted; g.font = `11px ${C['f-ui']}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(yl, L + 5, T + 2);
+  g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(xl, L + pw - 4, T + ph - 3);
+  return { X, Y, L, T, pw, ph };
+}
+function curve(g, fn, a, b, X, Y, col, lw = 2, dash = [], n = 300) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = fn(x); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke(); g.setLineDash([]); }
+
+
+const P = { t: 0, yaw: -0.6, pitch: 0.45, m1: 1, x1: 0, sgn2: 1, xd2: 0, yd3: 0, hand3: 1, al4: 0.5, R4: 0.8, bc5: 3, enc5: 1, prog5: 1, kk6: 2, u6: 1, v6: 1, w6: 1, st7: 0.5, ty8: 0, sgn9: 1, tau9: 1, play9: 1, md10: 0, tau10: 1, cl11: 1, tau12: 1.3, stg13: 0, tau14: 3, L14: 6, cs15: 0 };
+function hexRGB(s) { if (s.startsWith('#')) { const h = s.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } const m = s.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128]; }
+function sphere(g, x, y, r, col, alpha = 1, label, ls) { const [R, G, B] = hexRGB(col), gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r); gr.addColorStop(0, `rgba(${Math.min(255, R + 110)},${Math.min(255, G + 110)},${Math.min(255, B + 110)},${alpha})`); gr.addColorStop(1, `rgba(${R * 0.6 | 0},${G * 0.6 | 0},${B * 0.6 | 0},${alpha})`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, Math.max(1, r), 0, TAU); g.fill(); if (label) txt(g, label, x, y, '#fff', ls || Math.max(9, r * 0.7), 'center', 'middle', 700); }
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => x * x * (3 - 2 * x), lerp = (a, b, t) => a + (b - a) * t;
+const COL = { M: '#5E6072', hp: '#E8590C', up: '#1C7ED6', dn: '#2B8A3E' };
+function line(g, pts, col, lw = 2, dash = []) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function poly(g, pts, col, alpha) { g.fillStyle = col; g.globalAlpha = alpha; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.globalAlpha = 1; }
+// ===== 三维投影与拖动旋转 =====
+function pj(o, p, S, cx, cy) { const [x, y, z] = p, c = Math.cos(P.yaw), s = Math.sin(P.yaw), cp = Math.cos(P.pitch), sp = Math.sin(P.pitch); const x1 = x * c - y * s, y1 = x * s + y * c; return [(cx ?? o.w / 2) + x1 * S, (cy ?? o.h / 2) - (z * cp - y1 * sp) * S, y1 * cp + z * sp]; }
+function rotDrag(st, x, y) { const now = performance.now(); if (st._l && now - st._lt < 120) { P.yaw += (x - st._l[0]) * 0.01; P.pitch = clamp(P.pitch + (y - st._l[1]) * 0.01, -1.3, 1.3); } st._l = [x, y]; st._lt = now; }
+// ===== 刃型位错的位移场(各向同性弹性,ν = 0.3) =====
+function edgeU(x, y) { const nu = 0.3, r2 = x * x + y * y + 0.06, th = Math.atan2(y, x); return [(th + x * y / (2 * (1 - nu) * r2)) / TAU, -(((1 - 2 * nu) / (4 * (1 - nu))) * Math.log(r2 / 30) + (x * x - y * y) / (4 * (1 - nu) * r2)) / TAU]; }
+// 返回点阵原子:i 列,j 行(y = j + 0.5),核心在 (xd, yd);sgn = 1 正刃型,−1 负刃型
+function edgeAtoms(nx0, nx1, ny, xd, yd, sgn) { const A = []; for (let i = nx0; i <= nx1; i++) for (let j = -ny; j < ny; j++) { const x = i, y = j + 0.5, [ux, uy] = edgeU(x - xd, sgn * (y - yd)); A.push({ i, j, x: x + ux, y: y + sgn * uy }); } return A; }
+const STEPS = [];
+
+// ① 理论强度
+STEPS.push({
+  tab: ['① 为什么要提出位错', '理论强度 τ_m ≈ G/2π'],
+  aT: '滑移面上下两排原子的相对滑动(张联盟图 3.10)', aS: '整体滑移:整排原子一起越过能垒;位错滑移:一次只动一小段,像推地毯上的褶皱',
+  bT: '两排原子间的切应力 τ(x) = τ_m sin(2πx/λ)', bS: '小位移时与胡克定律 τ = Gx/a 的切线重合',
+  ctl: [['m1', '滑移方式', 0, 1, 1, v => ['整体(刚性)滑移', '位错逐段滑移'][v]], ['x1', '整体滑移的位移 x / λ', 0, 1, 0.01, v => v.toFixed(2)]],
+  lesson: () => `<h3>① 完整晶体的${T('理论切变强度')}</h3>
+<p>按完整晶体滑移模型,滑移面上所有原子整体协同移动。两排原子间的结合能随位置周期变化:U(x) = −A₀cos(2πx/λ),λ 是滑移方向的原子间距,于是切应力</p>
+<div class="chain"><div class="q">τ(x) = τ_m sin(2πx/λ)(3.45)</div><div>x 很小时为弹性变形,应变 ε = x/a(a 为滑移面间距),胡克定律 τ = Gx/a。令二者在小 x 时相等:Gx/a = τ_m · 2πx/λ</div><div class="q">τ_m = Gλ/(2πa),简单立方 a = λ 时 τ_m = G/2π(3.47、3.48)</div></div>
+<p>1926 年弗兰克尔就这样估算,结果<b>比实测切变强度大 3~4 个数量级</b>(实测约 10⁻⁴~10⁻⁸ G)。这说明晶体不是整面刚性滑移的,而是<b>局部滑移逐步推进</b>的。1934 年泰勒、奥罗万、波朗依几乎同时提出了${T('位错')}模型;1956 年电子显微镜直接观察到位错。</p>
+<p>${T('滑移')}总是沿最密排面(${T('滑移面')})的最密排方向(${T('滑移方向')})进行,一个滑移面和其上一个滑移方向组成一个${T('滑移系')};分切应力达到${T('临界分切应力')}时滑移系才开动。</p>`,
+  tick(dt) { if (P.m1) this._p = ((this._p || 0) + dt * 0.12) % 1.25; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, n = 14, s = Math.min(W / (n + 2), H / 3.4), x0 = (W - (n - 1) * s) / 2, yT = H * 0.36, yB = yT + s * 1.05, R = s * 0.45;
+    for (let k = -1; k <= n; k++) sphere(g, x0 + k * s, yB, R, COL.dn, 0.85);
+    for (let k = -1; k <= n; k++) { let d; if (!P.m1) d = P.x1; else { const front = (this._p || 0) * (n + 6) - 3; d = ease(clamp((front - k) / 3 + 0.5, 0, 1)); d = 1 - d; d = clamp(1 - ease(clamp((k - front) / 3 + 0.5, 0, 1)), 0, 1); } sphere(g, x0 + (k + d) * s, yT, R, COL.up, 0.95); sphere(g, x0 + (k + d) * s, yT - s, R, COL.up, 0.45); }
+    if (P.m1) { const front = (this._p || 0) * (n + 6) - 3; if (front > -1 && front < n) { pill(g, '⊥ 位错(已滑移 | 未滑移的边界)', x0 + front * s, yB + s * 0.95, C.gap); } txt(g, '每一时刻只有位错附近的少数原子在移动,所需外力小得多', 10, 8, C.ink, 13, 'left', 'top', 700); }
+    else txt(g, `整排原子一起移动 x = ${P.x1.toFixed(2)} λ:必须同时克服所有原子的能垒`, 10, 8, C.ink, 13, 'left', 'top', 700);
+    arrow(g, W - 140, yT - s * 1.7, W - 40, yT - s * 1.7, C.accent, 3); txt(g, '切应力 τ', W - 145, yT - s * 1.7, C.accent, 13, 'right', 'middle', 700); arrow(g, 140, yB + s * 1.9, 40, yB + s * 1.9, C.accent, 3);
+  },
+  drawB(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0, x1: 1, y0: -1.2, y1: 1.2, xl: 'x / λ', yl: 'τ / τ_m' });
+    curve(g, x => Math.sin(TAU * x), 0, 1, ax.X, ax.Y, C.accent, 2.4); curve(g, x => TAU * x, 0, 0.19, ax.X, ax.Y, C.muted, 1.5, [5, 4]);
+    if (!P.m1) { g.fillStyle = C.gap; g.beginPath(); g.arc(ax.X(P.x1), ax.Y(Math.sin(TAU * P.x1)), 6, 0, TAU); g.fill(); }
+    txt(g, '最大值 τ_m 在 x = λ/4', ax.X(0.25), ax.Y(1) - 6, C.ink, 12, 'center', 'bottom', 700); txt(g, '胡克定律切线', ax.X(0.19), ax.Y(1.2) + 4, C.muted, 12, 'left', 'top');
+  }
+});
+
+// ② 刃型位错
+STEPS.push({
+  tab: ['② 刃型位错', '多余半原子面 ⊥'],
+  aT: '刃型位错的原子排列模型(图 3-2(b)),颜色 = 局部体积变化', aS: '红 = 受压(原子间距变小),蓝 = 受拉(间距变大);橙色列 = 多余半原子面',
+  bT: '三维示意:ABCD 为滑移面,ABEF 为已滑移区(图 3-2(a))', bS: '拖动可旋转',
+  ctl: [['sgn2', '类型', -1, 1, 2, v => v > 0 ? '正刃型 ⊥(半原子面在上)' : '负刃型 ⊤(半原子面在下)']],
+  lesson: () => `<h3>② ${T('刃型位错')}</h3>
+<p>一块单晶在切应力 τ 作用下发生局部滑移:ABCD 为滑移面,ABEF 为已滑移区(上部晶体相对下部向左滑移一个原子间距),EFCD 为未滑移区。滑移后晶体内出现了一个${T('多余半原子面')} EFGH,像刀刃一样插入晶体,所以叫刃型位错。</p>
+<div class="chain"><div><b>位错线 EF</b>:多余半原子面与滑移面的交线,也是已滑移区和未滑移区的交界。刃型位错线与滑移方向<b>垂直</b>。</div>
+<div><b>管道</b>:畸变在位错线处最大,离位错线越远越小;原子严重错排的区域约 3~4 个原子间距,所以位错是以位错线为中心的一个管道。</div>
+<div><b>应力状态</b>(张联盟):滑移面上方位错线周围原子受<b>压应力</b>,间距小于正常值;下方受<b>张应力</b>,间距大于正常值(左图颜色)。</div>
+<div>多余半原子面在滑移面以上的叫${T('正刃型位错')},记“⊥”;在以下的叫${T('负刃型位错')},记“⊤”。符号中的横线代表滑移面,竖线代表半原子面。</div></div>`,
+  drag(x, y) { rotDrag(this, x, y); },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, s = Math.min(W / 20, H / 11), cx = W / 2, cy = H / 2, sg = P.sgn2;
+    const A = edgeAtoms(-14, 14, 6, 0, 0, sg), map = new Map(); A.forEach(a => map.set(a.i + ',' + a.j, a));
+    // 体积变化(用相邻原子间距估计)
+    A.forEach(a => { const r = map.get((a.i + 1) + ',' + a.j); if (r) a.dx = r.x - a.x - 1; });
+    const hp = A.filter(a => sg * (a.y) > 0).reduce((best, a) => Math.abs(a.x) < Math.abs(best.x) && Math.abs(a.y) < 1.2 ? a : best, { x: 99 });
+    const hpCol = hp.i;
+    A.forEach(a => { const X = cx + a.x * s, Y = cy - a.y * s; if (X < -s || X > W + s || Y < -s || Y > H + s) return; const d = a.dx || 0; const col = d < -0.02 ? '#E03131' : d > 0.02 ? '#1C7ED6' : COL.M; const al = clamp(Math.abs(d) * 6, 0, 1);
+      const isHP = a.i === hpCol && sg * a.y > 0; sphere(g, X, Y, s * 0.3, isHP ? COL.hp : COL.M, 0.9); if (!isHP && Math.abs(d) > 0.02) { g.fillStyle = col; g.globalAlpha = al * 0.5; g.beginPath(); g.arc(X, Y, s * 0.42, 0, TAU); g.fill(); g.globalAlpha = 1; } });
+    g.strokeStyle = C.muted; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke(); g.setLineDash([]); txt(g, '滑移面', 8, cy - 4, C.muted, 12, 'left', 'bottom', 700);
+    txt(g, sg > 0 ? '⊥' : '⊤', cx + 0.0 * s, cy, C.gap, 26, 'center', 'middle', 700);
+  },
+  drawB(o) {
+    const g = o.g, S = Math.min(o.w, o.h) * 0.16, p = q => pj(o, q, S), sg = P.sgn2;
+    const box = [[-2, -1.5, -1], [2, -1.5, -1], [2, 1.5, -1], [-2, 1.5, -1], [-2, -1.5, 1], [2, -1.5, 1], [2, 1.5, 1], [-2, 1.5, 1]].map(p);
+    [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => line(g, [box[a], box[b]], C.line, 1.2));
+    poly(g, [[-2, -1.5, 0], [2, -1.5, 0], [2, 1.5, 0], [-2, 1.5, 0]].map(p), C.c2, 0.12);
+    poly(g, [[-2, -1.5, 0], [0, -1.5, 0], [0, 1.5, 0], [-2, 1.5, 0]].map(p), C.accent, 0.25);
+    poly(g, [[0, -1.5, 0], [0, 1.5, 0], [0, 1.5, sg], [0, -1.5, sg]].map(p), COL.hp, 0.35);
+    line(g, [[0, -1.5, 0], [0, 1.5, 0]].map(p), C.gap, 3.5);
+    const L = (q, t, c) => { const pp = p(q); txt(g, t, pp[0], pp[1], c || C.ink, 13, 'center', 'middle', 700); };
+    L([0, -1.8, 0], 'E'); L([0, 1.8, 0], 'F'); L([-1, 0, 0.05], '已滑移 ABEF', C.accent); L([1.1, 0, 0.05], '未滑移 EFCD', C.c2); L([0, 0, sg * 0.75], '多余半原子面', COL.hp);
+    const a0 = p([-2.6, -1.5, 0.5]), a1 = p([-1.6, -1.5, 0.5]); arrow(g, a1[0], a1[1], a0[0], a0[1], C.accent, 2.5); L([-2.1, -1.5, 0.8], 'τ', C.accent);
+  }
+});
+
+// ③ 螺型位错
+function screwUx(y, z, yd) { return Math.atan2(z, y - yd) / TAU; }
+STEPS.push({
+  tab: ['③ 螺型位错', '螺旋面 · 左旋右旋'],
+  aT: '螺型位错的三维原子模型(拖动旋转)', aS: '位错线沿 x 轴;橙色点 = 原来垂直于位错线的一个原子面,现在变成螺旋面;紫线 = 绕位错线一周上升一个原子间距',
+  bT: '滑移面上下两层原子的俯视图(图 3-3(b))', bS: '○ 上层原子,● 下层原子;只有位错线附近几个原子间距内两层错开',
+  ctl: [['yd3', '位错线位置(已滑移区扩大)', -3, 3, 0.05, v => v.toFixed(2)], ['hand3', '旋向', -1, 1, 2, v => v > 0 ? '右旋' : '左旋']],
+  lesson: () => `<h3>③ ${T('螺型位错')}</h3>
+<p>晶体在切应力 τ 作用下(施力方式与刃型不同)沿 ABCD 面局部滑移一个原子间距:EF 线一侧为已滑移区,另一侧为未滑移区,EF 就是位错线,它<b>与滑移方向平行</b>。</p>
+<div class="chain"><div>原来与位错线垂直的晶面,变成以位错线为中心轴的<b>螺旋面</b>:沿位错线方向看,每绕轴一周,原子面上升一个原子间距(左图紫色螺旋线)。</div>
+<div>滑移面上、下两层原子的相对滑移量随与位错中心的距离而变化:离中心 3~4 个原子间距处原子已从一个平衡位置移到另一个;此范围以外原子位于正常格点(右图)。所以螺型位错也是一个半径 3~4 个原子间距的管道。</div>
+<div>按螺旋面旋转方向分为左旋和右旋:符合右手法则(拇指代表螺旋面前进方向,四指代表旋转方向)的叫右旋螺型位错,符合左手法则的叫左旋。用柏氏矢量表示:b 与位错线方向相同为右螺型,相反为左螺型。</div></div>`,
+  drag(x, y) { rotDrag(this, x, y); },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, S = Math.min(W / 13, H / 7.5), h = P.hand3, yd = P.yd3, pts = [];
+    for (let i = -3; i <= 3; i++) for (let j = -4; j <= 4; j++) for (let k = -3; k <= 2; k++) { const z = k + 0.5, ux = h * screwUx(j, z, yd); pts.push({ p: [i + ux, j, z], hl: i === 0, i, j, k }); }
+    // 沿 x 的原子行
+    for (let j = -4; j <= 4; j++) for (let k = -3; k <= 2; k++) { const z = k + 0.5, ux = h * screwUx(j, z, yd); line(g, [pj(o, [-3 + ux, j, z], S), pj(o, [3 + ux, j, z], S)], C.line, 1); }
+    // 原来的 x = 0 原子面(螺旋面)的网格
+    for (let k = -3; k <= 2; k++) { const z = k + 0.5; line(g, Array.from({ length: 33 }, (_, q) => { const y = -4 + q / 4; return pj(o, [h * screwUx(y, z, yd), y, z], S); }), COL.hp, 1.2); }
+    const sorted = pts.map(q => ({ ...q, s: pj(o, q.p, S) })).sort((a, b) => a.s[2] - b.s[2]);
+    sorted.forEach(q => sphere(g, q.s[0], q.s[1], S * (q.hl ? 0.13 : 0.09), q.hl ? COL.hp : COL.M, q.hl ? 1 : 0.6));
+    const hel = []; for (let q = 0; q <= 240; q++) { const th = -TAU + 2 * TAU * q / 240, r = 1.6; hel.push(pj(o, [h * th / TAU * 1, yd + r * Math.cos(th), r * Math.sin(th)], S)); } line(g, hel, '#7048E8', 2.6);
+    line(g, [pj(o, [-3.5, yd, 0], S), pj(o, [3.5, yd, 0], S)], C.gap, 3); const e = pj(o, [3.7, yd, 0], S); txt(g, '位错线', e[0], e[1], C.gap, 13, 'left', 'middle', 700);
+    const b0 = pj(o, [-2, -4.6, 0], S), b1 = pj(o, [-1, -4.6, 0], S); arrow(g, b0[0], b0[1], b1[0], b1[1], C.accent, 2.5); txt(g, 'b', b1[0] + 6, b1[1], C.accent, 14, 'left', 'middle', 700);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, s = Math.min(W / 12, H / 10), cx = W / 2, cy = H / 2, h = P.hand3;
+    for (let i = -6; i <= 6; i++) for (let j = -5; j <= 5; j++) { const xu = cx + (i + h * screwUx(j, 0.5, P.yd3)) * s, xl = cx + (i + h * screwUx(j, -0.5, P.yd3)) * s, y = cy + j * s; g.fillStyle = C.ink; g.beginPath(); g.arc(xl, y, s * 0.2, 0, TAU); g.fill(); g.strokeStyle = C.accent; g.lineWidth = 1.6; g.beginPath(); g.arc(xu, y, s * 0.3, 0, TAU); g.stroke(); }
+    g.strokeStyle = C.gap; g.setLineDash([6, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, cy + P.yd3 * s); g.lineTo(W, cy + P.yd3 * s); g.stroke(); g.setLineDash([]);
+    txt(g, '已滑移区', 6, cy + (P.yd3 - 2.5) * s, C.ink, 12, 'left', 'middle', 700); txt(g, '未滑移区', 6, cy + (P.yd3 + 2.5) * s, C.ink, 12, 'left', 'middle', 700);
+  }
+});
+
+// ④ 混合型位错
+STEPS.push({
+  tab: ['④ 混合型位错', 'b_e = b sinθ,b_s = b cosθ'],
+  aT: '滑移面俯视:局部滑移从晶体一角开始扩大(图 3-4)', aS: '阴影 = 已滑移区;曲线 EF = 位错线;b 一律指向右',
+  bT: '在选中点把 b 分解为刃型、螺型分量(图 3-6)', bS: '',
+  ctl: [['al4', '位错线上的点(从 E 到 F)', 0, 1, 0.01, v => v.toFixed(2)], ['R4', '已滑移区大小', 0.3, 1.2, 0.01, v => v.toFixed(2)]],
+  lesson: () => { const th = (1 - P.al4) * PI / 2; return `<h3>④ ${T('混合型位错')}</h3>
+<p>局部滑移从晶体的一角开始,然后逐渐扩大滑移范围,滑移区和未滑移区的交界为曲线 EF。在 E 处位错线与滑移方向平行,是纯螺型;在 F 处位错线与滑移方向垂直,是纯刃型;EF 上其他各点,位错线与滑移方向既不垂直也不平行,原子排列介于两者之间,所以叫混合型位错。</p>
+<div class="chain"><div>设位错线(切线)与 b 的夹角为 θ,则可把 b 分解为平行于位错线的螺型分量和垂直于位错线的刃型分量:</div><div class="q">b_s = b cosθ,b_e = b sinθ</div><div>位错线的形状可以是任意的,但<b>线上各点的柏氏矢量相同</b>,只是各点的刃型、螺型分量不同。</div></div>
+<p><b>当前点</b>:θ = ${(th * 180 / PI).toFixed(0)}°,螺型分量 ${Math.cos(th).toFixed(2)} b,刃型分量 ${Math.sin(th).toFixed(2)} b ⇒ ${th < 0.05 ? '纯螺型' : th > PI / 2 - 0.05 ? '纯刃型' : '混合型'}。</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, S = Math.min(W * 0.55, H * 0.85), ox = W * 0.25, oy = H * 0.08, R = P.R4 * S;
+    g.strokeStyle = C.line; g.lineWidth = 1.5; g.strokeRect(ox, oy, S * 1.2, S * 1.05);
+    g.fillStyle = C.accent; g.globalAlpha = .18; g.beginPath(); g.moveTo(ox + S * 1.2, oy + S * 1.05); g.arc(ox + S * 1.2, oy + S * 1.05, R, PI, PI * 1.5); g.closePath(); g.fill(); g.globalAlpha = 1;
+    g.strokeStyle = C.gap; g.lineWidth = 3; g.beginPath(); g.arc(ox + S * 1.2, oy + S * 1.05, R, PI, PI * 1.5); g.stroke();
+    const th = (1 - P.al4) * PI / 2, phi = PI + PI / 2 * P.al4, px = ox + S * 1.2 + R * Math.cos(phi), py = oy + S * 1.05 + R * Math.sin(phi);
+    txt(g, 'E(螺型)', ox + S * 1.2 - R - 6, oy + S * 1.05 - 8, C.ink, 13, 'right', 'bottom', 700); txt(g, 'F(刃型)', ox + S * 1.2 + 4, oy + S * 1.05 - R - 6, C.ink, 13, 'left', 'bottom', 700);
+    const tx = -Math.sin(phi), ty = Math.cos(phi); line(g, [[px - tx * 50, py - ty * 50], [px + tx * 50, py + ty * 50]], C.muted, 1.5, [5, 4]);
+    const bl = 70; arrow(g, px, py, px + bl, py, C.accent, 3); txt(g, 'b', px + bl + 6, py, C.accent, 14, 'left', 'middle', 700);
+    g.fillStyle = C.gap; g.beginPath(); g.arc(px, py, 6, 0, TAU); g.fill();
+    for (let q = 0; q < 6; q++) { const x = ox + 20, y = oy + 30 + q * 22; arrow(g, x, y, x + 40, y, C.accent, 1.5); } txt(g, '上层相对下层滑移方向', ox + 4, oy + 8, C.muted, 12, 'left', 'top');
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, th = (1 - P.al4) * PI / 2, cx = W * 0.3, cy = H * 0.62, L = Math.min(W, H) * 0.5;
+    const tx = Math.cos(th), ty = -Math.sin(th); line(g, [[cx - tx * L * 0.6, cy - ty * L * 0.6], [cx + tx * L * 1.2, cy + ty * L * 1.2]], C.gap, 3); txt(g, '位错线 L', cx + tx * L * 1.2 + 4, cy + ty * L * 1.2, C.gap, 13, 'left', 'middle', 700);
+    arrow(g, cx, cy, cx + L, cy, C.accent, 3); txt(g, 'b', cx + L + 6, cy, C.accent, 14, 'left', 'middle', 700);
+    const bs = Math.cos(th) * L; arrow(g, cx, cy, cx + tx * bs, cy + ty * bs, '#7048E8', 2.5); arrow(g, cx + tx * bs, cy + ty * bs, cx + L, cy, C.c2, 2.5);
+    txt(g, `b_s = b cosθ = ${Math.cos(th).toFixed(2)} b(∥ 线,螺型)`, 10, 14, '#7048E8', 13, 'left', 'middle', 700); txt(g, `b_e = b sinθ = ${Math.sin(th).toFixed(2)} b(⊥ 线,刃型)`, 10, 34, C.c2, 13, 'left', 'middle', 700); txt(g, `θ = ${(th * 180 / PI).toFixed(0)}°`, cx + 30, cy - 12, C.ink, 13, 'left', 'bottom', 700);
+  }
+});
+
+// ⑤ 柏氏回路
+function nearestAtom(A, x, y) { let best = null, bd = 1e9; A.forEach(a => { const d = (a.x - x) ** 2 + (a.y - y) ** 2; if (d < bd) { bd = d; best = a; } }); return best; }
+function burgers() { const n = P.bc5, A = edgeAtoms(-12, 12, 8, 0, 0, 1), shift = P.enc5 ? 0 : n + 3; let a = nearestAtom(A, -n / 2 + shift, n / 2); const start = a, path = [a], dirs = []; const go = (dx, dy, k) => { for (let q = 0; q < k; q++) { a = nearestAtom(A, a.x + dx, a.y + dy); path.push(a); dirs.push([dx, dy]); } };
+  go(0, -1, n); go(1, 0, n); go(0, 1, n); let guard = 0; while (guard++ < n + 4) { if (Math.hypot(a.x - start.x, a.y - start.y) < 0.3 && guard > 1) break; const nx = nearestAtom(A, a.x - 1, a.y); if (Math.hypot(a.x - start.x, a.y - start.y) < 0.3) break; a = nx; path.push(a); dirs.push([-1, 0]); if (Math.hypot(a.x - start.x, a.y - start.y) < 0.3) break; }
+  return { A, path, dirs, start }; }
+STEPS.push({
+  tab: ['⑤ 柏氏回路', '确定柏氏矢量 b'],
+  aT: '① 在含位错的实际晶体中作右旋闭合回路(避开位错附近严重错排区)', aS: '回路每一步联结相邻原子',
+  bT: '② 在完整晶体中走同样的步数:终点 → 起点的矢量就是 b', bS: '',
+  ctl: [['bc5', '回路大小(每边原子数)', 2, 6, 1, v => v], ['enc5', '回路是否包围位错', 0, 1, 1, v => v ? '包围' : '不包围'], ['prog5', '作回路的进度', 0, 1, 0.01, v => (v * 100).toFixed(0) + '%']],
+  btn: [['播放', () => { P.prog5 = 0; P._pl5 = true; }]],
+  tick(dt) { if (P._pl5) { P.prog5 = Math.min(1, P.prog5 + dt * 0.25); syncCtl(true); if (P.prog5 >= 1) P._pl5 = false; } },
+  lesson: () => { const r = burgers(); return `<h3>⑤ ${T('柏氏回路')}与${T('柏氏矢量')}</h3>
+<p>1939 年柏格斯用形成位错的滑移矢量定义位错矢量,以 b 表示。它是位错的特征标志:<b>只有位错才有柏氏矢量</b>,其他缺陷均无。|b| 称为位错的强度。确定方法:</p>
+<div class="chain"><div>(1)规定位错线的正方向,通常指定位错线自纸面伸出的方向为正向。</div><div>(2)从实际晶体中任一原子出发,围绕位错线作闭合回路,方向与位错线正方向成右螺旋关系,每一步都联结相邻原子,并避开位错附近严重错排的区域——柏格斯回路。</div><div>(3)在完整晶体中作相应的参考回路,同方向走同样的步数,终点与起点不重合;<b>由终点向起点引一矢量即为柏氏矢量</b>。</div></div>
+<p>回路 ${P.enc5 ? '包围了位错' : '没有包围位错'}:左图共走了 ${r.dirs.length} 步(下 ${P.bc5}、右 ${P.bc5}、上 ${P.bc5}、左 ${r.dirs.length - 3 * P.bc5})。${P.enc5 ? '在完整晶体中同样走,终点差一个原子间距,b ≠ 0。' : '完整晶体中也闭合,b = 0——回路内没有位错。'}这样定出的柏氏矢量<b>与回路起点的选择、回路的大小无关</b>(改变回路大小试试)。刃型位错在二维晶格中就能确定 b;螺型位错的 b 只能在三维晶格中确定。</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, s = Math.min(W / 22, H / 11), cx = W / 2 - (P.enc5 ? 0 : (P.bc5 + 3) * s / 2), cy = H / 2, r = burgers();
+    r.A.forEach(a => { const X = cx + a.x * s, Y = cy - a.y * s; if (X < -s || X > W + s || Y < -s || Y > H + s) return; sphere(g, X, Y, s * 0.24, COL.M, 0.75); });
+    txt(g, '⊥', cx, cy, C.gap, 24, 'center', 'middle', 700);
+    const k = Math.round(P.prog5 * (r.path.length - 1)); line(g, r.path.slice(0, k + 1).map(a => [cx + a.x * s, cy - a.y * s]), C.accent, 3);
+    const st = r.start; g.fillStyle = C.c2; g.beginPath(); g.arc(cx + st.x * s, cy - st.y * s, 7, 0, TAU); g.fill(); txt(g, '起点', cx + st.x * s - 10, cy - st.y * s - 10, C.c2, 12, 'right', 'bottom', 700);
+    const e = r.path[k]; g.fillStyle = C.accent; g.beginPath(); g.arc(cx + e.x * s, cy - e.y * s, 5, 0, TAU); g.fill();
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, r = burgers(), n = P.bc5, s = Math.min(W / (n + 6), H / (n + 4)), x0 = W / 2 - n / 2 * s, y0 = H / 2 - n / 2 * s;
+    for (let i = -3; i <= n + 3; i++) for (let j = -2; j <= n + 2; j++) sphere(g, x0 + i * s, y0 + j * s, s * 0.18, COL.M, 0.55);
+    const k = Math.round(P.prog5 * (r.path.length - 1)); let x = 0, y = 0; const pts = [[x0, y0]]; r.dirs.slice(0, k).forEach(([dx, dy]) => { x += dx; y -= dy; pts.push([x0 + x * s, y0 + y * s]); });
+    line(g, pts, C.accent, 3); g.fillStyle = C.c2; g.beginPath(); g.arc(x0, y0, 7, 0, TAU); g.fill();
+    if (P.prog5 >= 0.999 && (x !== 0 || y !== 0)) { arrow(g, x0 + x * s, y0 + y * s, x0, y0, C.gap, 3.5); txt(g, 'b(终点 → 起点)', (x0 + x * s + x0) / 2, y0 - 12, C.gap, 14, 'center', 'bottom', 700); }
+    else if (P.prog5 >= 0.999) txt(g, '闭合:b = 0', W / 2, 14, C.c2, 14, 'center', 'top', 700);
+  }
+});
+
+// ⑥ 柏氏矢量的表示、运算与意义
+const ADD = [['1/3', [1, 1, -1]], ['1/6', [1, 1, 2]]];
+STEPS.push({
+  tab: ['⑥ 柏氏矢量的表示与性质', '运算 · 守恒 · 节点'],
+  aT: '柏氏矢量的运算:b₁ = a/3[11 1̄] 与 b₂ = a/6[112] 之和(立方坐标,拖动旋转)', aS: '结果 b = a/2[110];也可以在下面自己输入 b = (a/k)[uvw] 算长度',
+  bT: '位错的节点:b₁ = b₂ + b₃(图 3-8)', bS: '流入节点的柏氏矢量之和等于流出节点的柏氏矢量之和',
+  ctl: [['kk6', 'k(b = a/k [uvw])', 1, 6, 1, v => v], ['u6', 'u', -2, 2, 1, v => v], ['v6', 'v', -2, 2, 1, v => v], ['w6', 'w', -2, 2, 1, v => v]],
+  drag(x, y) { rotDrag(this, x, y); },
+  lesson: () => { const L = Math.hypot(P.u6, P.v6, P.w6) / P.kk6; return `<h3>⑥ 柏氏矢量的表示、运算与意义</h3>
+<div class="chain"><div><b>表示</b>:以晶格常数为单位的三维坐标。立方晶系中 a = b = c,可用与柏氏矢量同方向的晶向指数表示,b = (a/k)[uvw],k 是从三个分量中提出的公因数。</div><div class="q">|b| = (a/k)(u² + v² + w²)^{1/2}(3-9),如 b = (a/2)[111] 时 |b| = (√3/2) a</div><div><b>当前</b>:b = a/${P.kk6}[${P.u6} ${P.v6} ${P.w6}] ⇒ |b| = ${L.toFixed(3)} a</div>
+<div><b>运算</b>:可按矢量相加,如 (a/3)[11 1̄] + (a/6)[112] = (a/6)[2+1, 2+1, −2+2] = (a/2)[110]。</div></div>
+<p><b>柏氏矢量的意义</b>:</p>
+<div class="chain"><div>(1)<b>判断位错类型</b>:刃型 b ⊥ 位错线;螺型 b ∥ 位错线;混合型成任意角。刃型位错可以是直线也可以是任意形状的平面曲线(半原子面一定是平面),螺型位错只能是直线。刃型的正负用右手法则:食指指向位错线方向,中指指向 b,拇指指向多余半原子面——向上为正刃型。螺型:位错线与 b 同向为右螺型,反向为左螺型。</div>
+<div>(2)b 表示位错线周围<b>弹性畸变的总和</b>(大小和方向);|b| 越大,点阵畸变越严重。</div>
+<div>(3)<b>守恒性</b>:不论柏氏回路大小、形状如何变化,只要不与别的位错线相交,测得的 b 都一定。由此:① 一条位错线只有唯一的柏氏矢量,运动或形态改变(在刃、螺、混合之间变化)时 b 不变;② 几根位错线相交于一点(${T('节点')}),其中一根的 b 等于其他各根之和,如 b₁ = b₂ + b₃;③ <b>位错线不能在晶体内部中断</b>,只能自成闭合的位错环、与其他位错相连,或终止在晶界、晶体表面。</div></div>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, S = Math.min(W, H) * 0.32, cx = W * 0.35, cy = H * 0.55, p = q => pj(o, q, S, cx, cy);
+    const cube = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]].map(q => p(q.map(v => v - 0.5)));
+    [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => line(g, [cube[a], cube[b]], C.line, 1.2));
+    const o0 = [-0.5, -0.5, -0.5], b1 = [1 / 3, 1 / 3, -1 / 3], b2 = [1 / 6, 1 / 6, 2 / 6], sum = [0.5, 0.5, 0];
+    const add = (a, b) => a.map((v, i) => v + b[i]);
+    const A0 = p(o0), A1 = p(add(o0, b1)), A2 = p(add(add(o0, b1), b2)); arrow(g, A0[0], A0[1], A1[0], A1[1], C.c2, 3); arrow(g, A1[0], A1[1], A2[0], A2[1], '#7048E8', 3); const As = p(add(o0, sum)); arrow(g, A0[0], A0[1], As[0], As[1], C.gap, 2, 4);
+    txt(g, 'b₁', (A0[0] + A1[0]) / 2 - 10, (A0[1] + A1[1]) / 2, C.c2, 14, 'right', 'middle', 700); txt(g, 'b₂', (A1[0] + A2[0]) / 2 + 8, (A1[1] + A2[1]) / 2, '#7048E8', 14, 'left', 'middle', 700); txt(g, 'b = a/2[110]', As[0] + 8, As[1] + 12, C.gap, 13, 'left', 'top', 700);
+    // 自定义矢量
+    const k = P.kk6, bb = [P.u6 / k, P.v6 / k, P.w6 / k], cx2 = W * 0.75, p2 = q => pj(o, q, S, cx2, cy);
+    const cube2 = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]].map(q => p2(q.map(v => v - 0.5)));
+    [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => line(g, [cube2[a], cube2[b]], C.line, 1.2));
+    const c0 = p2([0, 0, 0]), c1 = p2(bb); arrow(g, c0[0], c0[1], c1[0], c1[1], C.accent, 3.5); txt(g, `a/${k}[${P.u6} ${P.v6} ${P.w6}],|b| = ${(Math.hypot(...bb)).toFixed(3)} a`, cx2, H - 10, C.accent, 13, 'center', 'bottom', 700);
+    ['x', 'y', 'z'].forEach((l, i) => { const e = [0, 0, 0]; e[i] = 0.8; const q = p2(e); txt(g, l, q[0], q[1], C.muted, 12, 'center', 'middle', 700); });
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, O = [W * 0.42, H * 0.5], A = [W * 0.08, H * 0.5], B = [W * 0.8, H * 0.15], Cc = [W * 0.8, H * 0.85];
+    line(g, [A, O], C.accent, 3); line(g, [O, B], C.c2, 3); line(g, [O, Cc], '#7048E8', 3);
+    arrow(g, A[0] + 30, A[1] - 14, A[0] + 70, A[1] - 14, C.accent, 2); txt(g, 'b₁', A[0] + 50, A[1] - 26, C.accent, 14, 'center', 'bottom', 700);
+    const mid = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)]; let m = mid(O, B, 0.5); txt(g, 'b₂', m[0] - 14, m[1], C.c2, 14, 'right', 'middle', 700); m = mid(O, Cc, 0.5); txt(g, 'b₃', m[0] - 14, m[1], '#7048E8', 14, 'right', 'middle', 700);
+    g.fillStyle = C.ink; g.beginPath(); g.arc(O[0], O[1], 5, 0, TAU); g.fill(); txt(g, '节点 O', O[0], O[1] + 10, C.ink, 13, 'center', 'top', 700);
+    const tx = W * 0.62, ty = H * 0.5; arrow(g, tx, ty, tx + 60, ty - 40, C.c2, 2); arrow(g, tx + 60, ty - 40, tx + 70, ty + 10, '#7048E8', 2); arrow(g, tx, ty, tx + 70, ty + 10, C.accent, 2); txt(g, 'b₂ + b₃ = b₁', tx + 30, ty + 26, C.ink, 13, 'center', 'top', 700);
+  }
+});
+
+// ⑦ 位错组态与位错密度
+function netPts(n) { let s = 7; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); const pts = []; for (let k = 0; k < n; k++) pts.push([r(), r(), r()]); return pts; }
+STEPS.push({
+  tab: ['⑦ 位错组态与位错密度', 'ρ = L/V = n/A'],
+  aT: '晶体中的位错网(示意,三维,拖动旋转)', aS: '紫色截面上的红点 = 穿过截面的位错,用来数 ρ_A = n/A',
+  bT: '位错密度的数量级', bS: '对数刻度;同时给出位错间的平均距离 ≈ 1/√ρ',
+  ctl: [['st7', '状态(退火 → 强烈冷变形)', 0, 1, 0.01, v => v < 0.3 ? '充分退火' : v < 0.7 ? '中等变形' : '强烈冷变形']],
+  drag(x, y) { rotDrag(this, x, y); },
+  lesson: () => { const lr = 6 + P.st7 * 6, d = 1 / Math.sqrt(Math.pow(10, lr)) * 1e4; return `<h3>⑦ 晶体中位错的组态与${T('位错密度')}</h3>
+<p>位错在晶体中的分布形式很多:充分退火的金属中位错相互连接成网络,称为${T('位错网')};也可以垂直排列成小角度晶界;经塑性变形的金属中,位错可以在滑移面上形成塞积群,也可能在夹杂物或沉淀物周围形成位错环,还可能形成更复杂的位错缠结。</p>
+<div class="chain"><div class="q">体位错密度 ρ_V = L / V(3-10),L 为位错线总长度,V 为晶体体积</div><div>L 很难直接测量,所以常用穿过单位面积截面的位错数目表示:</div><div class="q">ρ_A = n / A(3-11),单位 cm⁻²</div><div>充分退火的金属:10⁶~10⁸ cm⁻²;经强烈塑性变形的金属:可达 10¹⁰~10¹² cm⁻²。</div></div>
+<p><b>当前</b>:ρ ≈ 10^${lr.toFixed(1)} cm⁻²,位错间平均距离约 ${d < 1 ? (d * 1000).toFixed(0) + ' nm' : d.toFixed(2) + ' μm'}。</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, S = Math.min(W, H) * 0.42, n = Math.round(8 + P.st7 * 60), pts = netPts(n).map(q => q.map(v => (v - 0.5) * 2)), p = q => pj(o, q, S);
+    const box = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(p); [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => line(g, [box[a], box[b]], C.line, 1));
+    poly(g, [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]].map(p), '#7048E8', 0.12); let cnt = 0;
+    pts.forEach((a, i) => { const d = pts.map((b, j) => [j, (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2]).sort((x, y) => x[1] - y[1]).slice(1, 4); d.forEach(([j]) => { if (j < i) return; const b = pts[j]; line(g, [p(a), p(b)], C.accent, 1.6); if ((a[2] > 0) !== (b[2] > 0)) { const t = a[2] / (a[2] - b[2]), q = p([lerp(a[0], b[0], t), lerp(a[1], b[1], t), 0]); g.fillStyle = C.gap; g.beginPath(); g.arc(q[0], q[1], 4, 0, TAU); g.fill(); cnt++; } }); g.fillStyle = C.ink; const q = p(a); g.beginPath(); g.arc(q[0], q[1], 2.5, 0, TAU); g.fill(); });
+    txt(g, `穿过截面的位错 n = ${cnt}`, 10, 10, C.ink, 13, 'left', 'top', 700);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 4, x1: 13, y0: 0, y1: 3, xl: 'log₁₀ ρ / cm⁻²', yl: '' });
+    [[6, 8, C.c2, '充分退火'], [10, 12, C.gap, '强烈冷变形']].forEach(([a, b, c, l], i) => { g.fillStyle = c; g.globalAlpha = .3; g.fillRect(ax.X(a), ax.Y(2.4 - i), ax.X(b) - ax.X(a), ax.Y(0) - ax.Y(0.6)); g.globalAlpha = 1; txt(g, l, ax.X((a + b) / 2), ax.Y(2.1 - i), c, 13, 'center', 'middle', 700); });
+    const lr = 6 + P.st7 * 6; g.strokeStyle = C.accent; g.lineWidth = 3; g.beginPath(); g.moveTo(ax.X(lr), ax.T); g.lineTo(ax.X(lr), ax.T + ax.ph); g.stroke();
+  }
+});
+
+// ⑧ 作用在位错上的力
+STEPS.push({
+  tab: ['⑧ 作用在位错上的力', 'F_d = τb'],
+  aT: '虚功原理:位错移动 ds,扫过面积 L·ds 的晶体滑移了 b(图 3-10)', aS: '滑移面俯视;阴影 = 位错扫过的面积',
+  bT: '不同位错的 F_d 与 τ 的方向关系', bS: '黄箭头 = 外加切应力 τ(沿 b),红箭头 = 作用在位错线上的力 F_d',
+  ctl: [['ty8', '位错类型', 0, 2, 1, v => ['刃型', '螺型', '混合型(位错环)'][v]]],
+  lesson: () => `<h3>⑧ 作用在位错上的力</h3>
+<p>在切应力作用下位错沿滑移面运动,运动方向总是与位错线垂直,所以可以设想有一个垂直于位错线的力推动它前进,可用虚功原理导出:</p>
+<div class="chain"><div>长 L 的刃型位错在切应力 τ(沿 b 作用在滑移面上)作用下前进 ds,扫过面积 L ds,使这部分晶体滑移了 b。切应力做功 W₁ = (τ L ds) b(3-12)。</div><div>也可看成垂直于位错线的假想力 F 使位错移动 ds 做的功 W₂ = F ds(3-13)。</div><div class="q">W₁ = W₂ ⇒ F = τLb(3-14),单位长度位错线所受的力 F_d = F/L = τb(3-15)</div></div>
+<p>F_d 与 τ 和 b 成正比,方向<b>垂直于位错线并指向滑移面上的未滑移部分</b>。由于一条位错线上各部分的 b 相同,只要切应力均匀,同一位错线各段受力大小相同。</p>
+<p>注意:这个力不是位错附近原子实际受的力,而是作用在“位错这种组态”上的<b>假想力</b>,是位错运动的驱动力;它<b>始终垂直于位错线</b>,与 τ 或 b 的方向无确定关系——刃型位错 F_d 与 τ 同向,螺型位错 F_d 与 τ 垂直,任意形状的混合位错 F_d 沿各点的法线。</p>`,
+  tick(dt) { this._p = ((this._p || 0) + dt * 0.3) % 1; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, x0 = W * 0.1, x1 = W * 0.9, y0 = H * 0.12, y1 = H * 0.88, xd = lerp(W * 0.35, W * 0.55, this._p || 0);
+    g.strokeStyle = C.line; g.lineWidth = 1.5; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    g.fillStyle = C.accent; g.globalAlpha = .12; g.fillRect(x0, y0, W * 0.35 - x0, y1 - y0); g.globalAlpha = .35; g.fillRect(W * 0.35, y0, xd - W * 0.35, y1 - y0); g.globalAlpha = 1;
+    line(g, [[xd, y0], [xd, y1]], C.gap, 3.5); arrow(g, xd, H / 2, xd + 60, H / 2, C.gap, 3); txt(g, 'F_d', xd + 64, H / 2, C.gap, 14, 'left', 'middle', 700);
+    txt(g, '已滑移区', x0 + 8, y0 + 8, C.accent, 13, 'left', 'top', 700); txt(g, '未滑移区', x1 - 8, y0 + 8, C.c2, 13, 'right', 'top', 700); txt(g, '扫过面积 L·ds', (W * 0.35 + xd) / 2, y1 - 8, C.ink, 12, 'center', 'bottom', 700);
+    txt(g, 'L', xd - 8, y0 + 20, C.gap, 14, 'right', 'top', 700); arrow(g, x0 + 30, H * 0.3, x0 + 90, H * 0.3, '#E67700', 3); txt(g, 'τ、b', x0 + 95, H * 0.3, '#E67700', 13, 'left', 'middle', 700);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, cx = W / 2, cy = H / 2, t = P.ty8, R = Math.min(W, H) * 0.3;
+    arrow(g, 14, 18, 74, 18, '#E67700', 3); txt(g, 'τ、b', 80, 18, '#E67700', 13, 'left', 'middle', 700);
+    if (t === 0) { line(g, [[cx, cy - R], [cx, cy + R]], C.gap, 3.5); arrow(g, cx, cy, cx + 70, cy, C.gap, 3); txt(g, 'F_d ∥ τ', cx + 76, cy, C.gap, 14, 'left', 'middle', 700); txt(g, '刃型:位错线 ⊥ b', cx, H - 10, C.ink, 13, 'center', 'bottom', 700); }
+    else if (t === 1) { line(g, [[cx - R, cy], [cx + R, cy]], C.gap, 3.5); arrow(g, cx, cy, cx, cy - 70, C.gap, 3); txt(g, 'F_d ⊥ τ', cx + 6, cy - 72, C.gap, 14, 'left', 'middle', 700); txt(g, '螺型:位错线 ∥ b', cx, H - 10, C.ink, 13, 'center', 'bottom', 700); }
+    else { g.strokeStyle = C.gap; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R * 0.8, 0, TAU); g.stroke(); for (let k = 0; k < 8; k++) { const a = k * TAU / 8; arrow(g, cx + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8, cx + Math.cos(a) * R * 1.15, cy + Math.sin(a) * R * 1.15, C.gap, 2); } txt(g, '混合型:F_d 沿各点法线', cx, H - 10, C.ink, 13, 'center', 'bottom', 700); }
+  }
+});
+
+// ⑨ 刃型位错的滑移
+STEPS.push({
+  tab: ['⑨ 刃型位错的滑移', '一次只动一点点'],
+  aT: '正刃型位错在切应力作用下的滑移(图 3-11)', aS: '位错扫过整个滑移面后,晶体表面形成宽度为 b 的台阶;橙色 = 多余半原子面所在列',
+  bT: '滑移面上方一排原子的位移 u(x)', bS: '只有位错附近 3~4 个原子间距内的原子发生小于一个原子间距的位移',
+  ctl: [['sgn9', '位错', -1, 1, 2, v => v > 0 ? '正刃型 ⊥' : '负刃型 ⊤'], ['tau9', '切应力方向', -1, 1, 2, v => v > 0 ? '上层向右' : '上层向左'], ['play9', '自动播放', 0, 1, 1, v => v ? '开' : '关']],
+  btn: [['重新开始', () => { P._xd9 = -12 * P.sgn9 * P.tau9; }]],
+  tick(dt) { if (P._xd9 == null) P._xd9 = -12; if (P.play9) { P._xd9 += dt * 2.4 * P.sgn9 * P.tau9; if (Math.abs(P._xd9) > 13) P._xd9 = -12 * Math.sign(P._xd9); } },
+  lesson: () => `<h3>⑨ 刃型位错的滑移</h3>
+<p>在一定切应力作用下,位错在滑移面上受到垂直于位错线的力;当此力足以克服位错运动的阻力时,位错便沿滑移面移动——这种运动叫<b>滑移</b>。刃型位错还可以沿垂直于滑移面的方向运动,叫<b>攀移</b>(第 ⑪ 步)。</p>
+<div class="chain"><div>正刃型位错从 Q 位置移动一个原子间距到达 Q′ 时,<b>只需位错附近的少量原子作小于一个原子间距的位移</b>,所以位错在很小的外力下就能运动(右图)。</div>
+<div>切应力继续作用,位错滑出晶体后,晶体表面形成一个宽度等于 b 的台阶;N 个位错滑过,台阶宽度增加到 Nb。</div>
+<div>在相同的切应力下,<b>正、负刃型位错运动方向相反</b>,但滑出晶体后造成的滑移结果相同(切换“位错”看)。</div>
+<div>位错的滑移面是由位错线和柏氏矢量决定的平面;刃型位错的位错线与 b 互相垂直,所以<b>滑移面是唯一的</b>。刃型位错的运动方向与位错线垂直,而与 b、切应力方向以及晶体滑移方向平行。</div>
+<div>使刃型位错滑移,必须有平行于滑移面且垂直于位错线的分切应力;并不一定要直接施加切应力,只要外加应力能产生满足条件的分切应力即可。</div></div>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, s = Math.min(W / 24, H / 10), cx = W / 2, cy = H / 2, sg = P.sgn9, xd = P._xd9 ?? -12;
+    const A = edgeAtoms(-11, 11, 4, xd, 0, sg); let hpI = null, best = 9; A.forEach(a => { if (sg * a.y > 0 && sg * a.y < 1.2 && Math.abs(a.x - xd) < best) { best = Math.abs(a.x - xd); hpI = a.i; } });
+    A.forEach(a => { const X = cx + a.x * s, Y = cy - a.y * s; sphere(g, X, Y, s * 0.3, (Math.abs(xd) < 11.5 && a.i === hpI && sg * a.y > 0) ? COL.hp : (a.y > 0 ? COL.up : COL.dn), 0.85); });
+    g.strokeStyle = C.muted; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke(); g.setLineDash([]);
+    if (Math.abs(xd) < 11.5) txt(g, sg > 0 ? '⊥' : '⊤', cx + xd * s, cy, C.gap, 24, 'center', 'middle', 700);
+    const tx = P.tau9; arrow(g, cx - tx * 60, cy - 4.6 * s, cx + tx * 60, cy - 4.6 * s, C.accent, 3); arrow(g, cx + tx * 60, cy + 4.6 * s, cx - tx * 60, cy + 4.6 * s, C.accent, 3); txt(g, 'τ', cx + tx * 70, cy - 4.6 * s, C.accent, 14, tx > 0 ? 'left' : 'right', 'middle', 700);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, sg = P.sgn9, xd = P._xd9 ?? -12, ax = axes(g, W, H, { x0: -11, x1: 11, y0: -0.6, y1: 0.6, xl: 'x / a', yl: 'u_x / b' });
+    curve(g, x => edgeU(x - xd, sg * 0.5)[0], -11, 11, ax.X, ax.Y, C.up, 2.4); curve(g, x => edgeU(x - xd, -sg * 0.5)[0], -11, 11, ax.X, ax.Y, C.dn, 2.4, [5, 4]);
+    txt(g, '实线 = 滑移面上方一排,虚线 = 下方一排;两者之差 = 相对滑移(左右两侧相差 b)', ax.L + 6, ax.T + 4, C.muted, 11.5, 'left', 'top');
+  }
+});
+
+// ⑩ 螺型、混合位错的滑移;交滑移
+STEPS.push({
+  tab: ['⑩ 螺型位错滑移、位错环、交滑移', '没有唯一滑移面'],
+  aT: '', aS: '',
+  bT: '三种位错滑移特点对比', bS: '',
+  ctl: [['md10', '演示', 0, 2, 1, v => ['螺型位错的滑移(俯视)', '位错环的扩展', '螺型位错的交滑移与双交滑移'][v]], ['tau10', '切应力方向', -1, 1, 2, v => v > 0 ? '正' : '反']],
+  drag(x, y) { if (P.md10 === 2) rotDrag(this, x, y); },
+  enter() { this._r = 0.5; this._y = -3; },
+  tick(dt) { this._p = ((this._p || 0) + dt * 0.15) % 1; if (P.md10 === 1) { this._r = clamp((this._r || 0.5) + dt * 0.25 * P.tau10, 0.05, 1.3); if (this._r >= 1.3 || this._r <= 0.05) this._r = P.tau10 > 0 ? 0.15 : 1.2; } if (P.md10 === 0) { this._y = (this._y ?? -3) + dt * 1.2 * P.tau10; if (Math.abs(this._y) > 5) this._y = -4.5 * P.tau10; } },
+  lesson: () => `<h3>⑩ 螺型、混合位错的滑移与交滑移</h3>
+<div class="chain"><div><b>螺型位错滑移</b>(图 3-12):在切应力作用下,位错附近的原子只作小于一个原子间距的移动,螺型位错也在很小的外力下就能运动。滑出晶体后,表面沿切应力方向形成宽 b 的台阶——这些与刃型相同。<b>不同的是</b>:螺型位错的<b>移动方向与 b、切应力及晶体滑移方向都垂直</b>。</div>
+<div><b>${T('交滑移')}</b>:螺型位错的位错线与 b 平行,不像刃型那样有确定的滑移面,可以在通过该位错线的任何密排面上滑移。在某一滑移面上受阻时,可离开原滑移面转到与之相交的其他滑移面上继续滑移;再经一次交滑移转回与原滑移面平行的面上继续运动,叫${T('双交滑移')}。只有满足平行于位错所在滑移面且平行于位错线和 b 的分切应力才能使螺型位错滑移。</div>
+<div><b>混合位错(位错环)滑移</b>(图 3-13):晶体内一个位错环,除 A、B、C、D 四点外都是混合位错。沿 b 方向施加切应力时,环上各点沿法线方向在滑移面上向外扩展;环滑过整个滑移面滑出晶体时,表面沿切应力方向形成宽 b 的台阶。切应力反向时,位错环逐渐缩小甚至消失。</div></div>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md10; $('aTitle').textContent = ['螺型位错的滑移:位错线(红)沿垂直于 b 的方向移动', '位错环在滑移面上的扩展(俯视)', '螺型位错的交滑移(拖动旋转)'][m]; $('aSub').textContent = ['○ 上层,● 下层;b 与位错线都沿水平方向', '颜色:红 = 刃型分量大,紫 = 螺型分量大;箭头 = F_d(沿法线)', '在 m 面上受阻 → 转到相交的 n 面 → 再转到与 m 平行的 m′ 面'][m];
+    if (m === 0) { const s = Math.min(W / 24, H / 11), cx = W / 2, cy = H / 2, yd = this._y ?? -3; for (let i = -12; i <= 12; i++) for (let j = -5; j <= 5; j++) { const xu = cx + (i + screwUx(j, 0.5, yd)) * s, xl = cx + (i + screwUx(j, -0.5, yd)) * s, y = cy + j * s; g.fillStyle = C.ink; g.beginPath(); g.arc(xl, y, s * 0.18, 0, TAU); g.fill(); g.strokeStyle = C.accent; g.lineWidth = 1.5; g.beginPath(); g.arc(xu, y, s * 0.28, 0, TAU); g.stroke(); }
+      line(g, [[0, cy + yd * s], [W, cy + yd * s]], C.gap, 2.5, [6, 4]); arrow(g, W / 2, cy + yd * s, W / 2, cy + (yd + P.tau10 * 1.5) * s, C.gap, 3); txt(g, '运动方向 ⊥ b', W / 2 + 8, cy + (yd + P.tau10 * 1.2) * s, C.gap, 13, 'left', 'middle', 700); arrow(g, 20, 16, 90, 16, C.accent, 3); txt(g, 'b、τ', 96, 16, C.accent, 13, 'left', 'middle', 700); }
+    else if (m === 1) { const cx = W / 2, cy = H / 2, R = (this._r || 0.5) * Math.min(W, H) * 0.42; for (let k = 0; k < 72; k++) { const a1 = k * TAU / 72, a2 = (k + 1) * TAU / 72, ch = Math.abs(Math.cos((a1 + a2) / 2)); g.strokeStyle = ch > 0.5 ? '#E03131' : '#7048E8'; g.globalAlpha = 0.4 + 0.6 * Math.abs(ch - 0.5) * 2; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R, a1, a2 + 0.01); g.stroke(); } g.globalAlpha = 1;
+      for (let k = 0; k < 8; k++) { const a = k * TAU / 8; arrow(g, cx + Math.cos(a) * R, cy + Math.sin(a) * R, cx + Math.cos(a) * (R + 30 * P.tau10), cy + Math.sin(a) * (R + 30 * P.tau10), C.gap, 2); }
+      [['A(正刃)', 0], ['B(螺)', PI / 2], ['C(负刃)', PI], ['D(螺)', -PI / 2]].forEach(([l, a]) => txt(g, l, cx + Math.cos(a) * (R + 46), cy + Math.sin(a) * (R + 46), C.ink, 13, 'center', 'middle', 700)); arrow(g, 20, 16, 90, 16, C.accent, 3); txt(g, 'b、τ', 96, 16, C.accent, 13, 'left', 'middle', 700); }
+    else { const S = Math.min(W / 7, H / 4.5), p = q => pj(o, q, S), ph = this._p || 0, ang = 1.2, h = 1.2;
+      const plane = (z0, y0, y1, col, inc) => poly(g, inc ? [[-2.5, y0, z0], [2.5, y0, z0], [2.5, y0 + Math.cos(ang) * h, z0 + Math.sin(ang) * h], [-2.5, y0 + Math.cos(ang) * h, z0 + Math.sin(ang) * h]].map(p) : [[-2.5, y0, z0], [2.5, y0, z0], [2.5, y1, z0], [-2.5, y1, z0]].map(p), col, 0.16);
+      plane(0, -2.5, 0, C.accent); plane(0, 0, 0, C.c2, true); plane(Math.sin(ang) * h, Math.cos(ang) * h, Math.cos(ang) * h + 2, '#7048E8');
+      const lb = (q, t, c) => { const pp = p(q); txt(g, t, pp[0], pp[1], c, 13, 'center', 'middle', 700); }; lb([2.8, -1.5, 0], 'm', C.accent); lb([2.8, 0.25, 0.6], 'n', C.c2); lb([2.8, Math.cos(ang) * h + 1, Math.sin(ang) * h], 'm′', '#7048E8');
+      let y, z; if (ph < 0.35) { y = -2.3 + 2.3 * ph / 0.35; z = 0; } else if (ph < 0.65) { const t = (ph - 0.35) / 0.3; y = Math.cos(ang) * h * t; z = Math.sin(ang) * h * t; } else { const t = (ph - 0.65) / 0.35; y = Math.cos(ang) * h + 1.8 * t; z = Math.sin(ang) * h; }
+      line(g, [p([-2.3, y, z]), p([2.3, y, z])], C.gap, 4); const ob = p([0, 0.05, 0]); g.fillStyle = C.ink; g.beginPath(); g.arc(ob[0], ob[1], 7, 0, TAU); g.fill(); txt(g, '障碍', ob[0], ob[1] + 10, C.ink, 12, 'center', 'top', 700);
+      const b0 = p([-2.3, -2.8, 0]), b1 = p([-1.3, -2.8, 0]); arrow(g, b0[0], b0[1], b1[0], b1[1], C.accent, 2.5); txt(g, 'b ∥ 位错线', b1[0] + 6, b1[1], C.accent, 13, 'left', 'middle', 700); }
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, rows = [['', '刃型', '螺型', '混合型'], ['b 与位错线', '垂直', '平行', '任意角'], ['运动方向与 b', '平行', '垂直', '沿法线'], ['滑移面', '唯一', '不唯一', '唯一'], ['交滑移', '不能', '能', '—'], ['攀移', '能', '不能', '刃型分量能']], cw = [W * 0.31, W * 0.23, W * 0.23, W * 0.23];
+    rows.forEach((r, i) => { let x = 4; r.forEach((c, j) => { txt(g, c, j ? x + cw[j] / 2 : x, H * (0.1 + i * 0.16), i === 0 ? C.accent : j === 0 ? C.muted : C.ink, 12.5, j ? 'center' : 'left', 'middle', i === 0 ? 700 : 500); x += cw[j]; }); });
+  }
+});
+
+// ⑪ 攀移
+STEPS.push({
+  tab: ['⑪ 刃型位错的攀移', '靠扩散 · 非守恒运动'],
+  aT: '刃型位错的攀移(图 3-14)', aS: '正攀移:空位(虚线圈)扩散到半原子面下端,该列原子跳走,位错线上移一个原子间距',
+  bT: '影响攀移的因素', bS: '',
+  ctl: [['cl11', '攀移方向', -1, 1, 2, v => v > 0 ? '正攀移(半原子面缩小)' : '负攀移(半原子面扩大)']],
+  btn: [['重新开始', () => { P._yd11 = 0; P._ph11 = 0; }]],
+  tick(dt) { P._yd11 = P._yd11 || 0; P._ph11 = (P._ph11 || 0) + dt * 0.4; if (P._ph11 >= 1) { P._ph11 = 0; P._yd11 += P.cl11; if (Math.abs(P._yd11) > 2) P._yd11 = 0; } },
+  lesson: () => `<h3>⑪ 刃型位错的${T('攀移')}</h3>
+<p>刃型位错在一定条件下可以沿<b>垂直于滑移面</b>的方向运动,这种运动叫攀移。攀移会导致多余半原子面的扩大或缩小:</p>
+<div class="chain"><div><b>正攀移</b>:多余半原子面缩小,位错线向上运动。半原子面下端的一列原子扩散到别处(相当于空位扩散过来),位错就上移一个原子间距。</div><div><b>负攀移</b>:多余半原子面扩大,位错线向下运动。别处的原子扩散到半原子面下端,形成一列新的原子列。</div><div>攀移是<b>通过原子扩散实现的</b>,所以晶体所处的温度、外加应力(正应力)、晶体中空位浓度等都影响攀移;高温下攀移才显著。</div></div>
+<p>螺型位错没有多余半原子面,<b>不会发生攀移</b>。攀移后晶体体积一般会变化,把这类位错运动叫<b>非守恒运动</b>;滑移后晶体体积不变,叫${T('守恒运动')}。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, s = Math.min(W / 24, H / 11), cx = W / 2, cy = H * 0.5, yd = P._yd11 || 0, ph = P._ph11 || 0, cl = P.cl11;
+    const A = edgeAtoms(-16, 16, 6, 0, yd, 1); let hpI = null, best = 9; A.forEach(a => { if (a.y - yd > 0 && a.y - yd < 1.2 && Math.abs(a.x) < best) { best = Math.abs(a.x); hpI = a.i; } });
+    let tip = null; A.forEach(a => { if (a.i === hpI && a.y > yd && (!tip || a.y < tip.y)) tip = a; });
+    A.forEach(a => { const X = cx + a.x * s, Y = cy - a.y * s; if (X < -s || X > W + s || Y < -s || Y > H + s) return; const isHP = a.i === hpI && a.y > yd; if (cl > 0 && a === tip && ph > 0.75) return; sphere(g, X, Y, s * 0.3, isHP ? COL.hp : COL.M, isHP ? 0.95 : 0.75); });
+    if (tip) { const tx = cx + tip.x * s, ty = cy - tip.y * s; if (cl > 0) { const vx = lerp(cx + 9 * s, tx, ease(clamp(ph / 0.75, 0, 1))), vy = lerp(cy - (yd - 0.5) * s, ty, ease(clamp(ph / 0.75, 0, 1))); g.strokeStyle = C.gap; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(vx, vy, s * 0.34, 0, TAU); g.stroke(); g.setLineDash([]); txt(g, '空位', vx, vy - s * 0.5, C.gap, 12, 'center', 'bottom', 700); }
+      else { const vx = lerp(cx + 9 * s, tx, ease(clamp(ph / 0.75, 0, 1))), vy = lerp(cy - (yd - 0.5) * s, ty + s, ease(clamp(ph / 0.75, 0, 1))); sphere(g, vx, vy, s * 0.3, '#E03131', 1); txt(g, '扩散来的原子', vx, vy - s * 0.5, '#E03131', 12, 'center', 'bottom', 700); } }
+    txt(g, '⊥', cx, cy - (yd) * s + 4, C.gap, 22, 'center', 'middle', 700); txt(g, `位错中心高度:${yd >= 0 ? '+' : ''}${yd} 个原子间距`, 10, 8, C.ink, 13, 'left', 'top', 700);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, it = [['温度 ↑', '扩散快,攀移容易'], ['空位浓度 ↑', '正攀移容易(如淬火后)'], ['正应力', '压应力促进正攀移,拉应力促进负攀移'], ['位错类型', '只有刃型(或刃型分量)能攀移']];
+    it.forEach(([a, b], i) => { txt(g, a, 12, H * (0.16 + i * 0.22), C.accent, 15, 'left', 'middle', 700); txt(g, b, 12, H * (0.16 + i * 0.22) + 20, C.ink, 13, 'left', 'middle'); });
+  }
+});
+
+// ⑫ 弗兰克–瑞德源(线张力模拟)
+const FR = { line: [], loops: [], n: 0 };
+function frInit() { FR.line = []; for (let k = 0; k <= 24; k++) FR.line.push([-0.5 + k / 24, 0]); FR.loops = []; FR.n = 0; }
+function frUpd(pts, closed, dt) { const n = pts.length, tr = P.tau12, out = pts.map(p => p.slice()); for (let k = 0; k < n; k++) { if (!closed && (k === 0 || k === n - 1)) continue; const a = pts[(k - 1 + n) % n], b = pts[(k + 1) % n], c = pts[k]; const d1 = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1e-6, d2 = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1e-6; let tx = b[0] - a[0], ty = b[1] - a[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl; const nx = -ty, ny = tx; const kx = 2 * ((b[0] - c[0]) / d2 - (c[0] - a[0]) / d1) / (d1 + d2), ky = 2 * ((b[1] - c[1]) / d2 - (c[1] - a[1]) / d1) / (d1 + d2); const vn = tr + 0.5 * (kx * nx + ky * ny); out[k][0] += vn * nx * dt; out[k][1] += vn * ny * dt; } return out; }
+function frMesh(pts, closed) { const out = [pts[0]], n = pts.length, lim = closed ? n : n - 1; for (let k = 1; k <= lim; k++) { const p = pts[k % n], q = out[out.length - 1], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!closed && k === n - 1) { if (d > 0.08) out.push([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]); out.push(p); break; } if (closed && k === n) { if (d > 0.08) out.push([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]); break; } if (d < 0.025) continue; if (d > 0.08) out.push([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]); out.push(p); } return out; }
+function frStep(dt) { FR.line = frMesh(frUpd(FR.line, false, dt), false); FR.loops = FR.loops.map(l => frMesh(frUpd(l, true, dt), true)).filter(l => l.some(p => Math.hypot(p[0], p[1]) < 3.2));
+  FR.n++; if (FR.n % 6 === 0) { const L = FR.line; for (let i = 1; i < L.length; i++) { if (L[i][1] > -0.02) continue; for (let j = i + 6; j < L.length - 1; j++) { if (L[j][1] > -0.02) continue; if (Math.hypot(L[i][0] - L[j][0], L[i][1] - L[j][1]) < 0.035) { const loop = L.slice(i, j + 1); const nl = L.slice(0, i + 1).concat(L.slice(j)); FR.loops.push(loop); FR.line = frMesh(nl, false); if (FR.loops.length > 4) FR.loops.shift(); return; } } } } }
+STEPS.push({
+  tab: ['⑫ 弗兰克–瑞德源', '位错的增殖'],
+  aT: '两端被钉扎的位错段 AB 在切应力下的运动(按线张力实时模拟)', aS: '位错线每一点以 v ∝ τb − Tκ 沿法线运动;两侧绕到背后相遇时异号螺型段抵消,放出一个位错环',
+  bT: '维持位错线弯曲所需的切应力 τ = Gb/2R', bS: '弯成半圆(R = L/2)时 τ 最大 = Gb/L,这就是开动 F-R 源的临界切应力',
+  ctl: [['tau12', '切应力 τ / τ_c(τ_c = Gb/L)', 0.3, 2.5, 0.01, v => v.toFixed(2)]],
+  btn: [['重新开始', frInit]],
+  enter() { frInit(); },
+  tick(dt) { for (let k = 0; k < 40; k++) frStep(2.2e-4 * 1.6); },
+  lesson: () => `<h3>⑫ 位错的增殖:${T('弗兰克–瑞德源')}</h3>
+<p>晶体的塑性变形是以滑移进行的,滑移量往往要一千个原子间距才形成可见的滑移带,但单个位错扫过滑移面只造成一个原子间距的位移就消失了。若滑移只靠固有位错,变形中位错数目应逐渐减少;事实却是:退火金属中位错密度 10⁶~10⁸ cm⁻²,塑性变形后大量位错滑出晶体形成滑移线,同时位错密度却增加到 10¹⁰~10¹² cm⁻²。可见<b>变形过程中位错以某种方式不断增殖</b>。</p>
+<div class="chain"><div>设晶体中一段刃型位错 AB 两端被钉住。在外应力作用下位错线各点都受 F = τb 的作用,并垂直位错线。因两端固定,只能向前弯曲(图 3-23(a)(b))。</div><div>${T('线张力')}使弯曲的位错线有拉直的倾向:维持曲率半径 R 需要 τ = Gb/2R(3-31)。AB 弯成半圆时 R 最小、τ 最大:</div><div class="q">τ_c = Gb / L(3-37),L 为 AB 的长度</div><div>此后位错继续扩展,曲率半径反而增大,所需切应力又减小——一旦超过 τ_c 就会持续扩展。L 在 10⁻³~10⁻⁵ cm 时,τ_c 的数量级为 10⁻³~10⁻⁵ G,接近晶体实际屈服强度。</div><div>位错线弯成图 3-23(d) 的形状时,两枝相遇处为两平行的<b>异号螺型位错</b>,互相吸引对消,形成一个闭合的位错环和一段新的 AB 位错线。这一过程可以反复进行,源源不断地产生新的位错环。</div></div>
+<p>实验:达许(Dash)用红外光法在单晶硅中看到了 F-R 源及其位错环;不锈钢、KCl、镉中也观察到了。</p>
+<div class="try"><b>试一试:</b>τ/τ_c &lt; 1 时位错只弯成一段稳定圆弧(右图红点);超过 1 后不断放出位错环。</div>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, S = Math.min(W / 9, H / 5), cx = W / 2, cy = H * 0.55, X = p => cx + p[0] * S, Y = p => cy - p[1] * S;
+    FR.loops.forEach(l => { g.strokeStyle = '#7048E8'; g.lineWidth = 2.5; g.beginPath(); l.forEach((p, i) => i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))); g.closePath(); g.stroke(); });
+    g.strokeStyle = C.gap; g.lineWidth = 3.5; g.beginPath(); FR.line.forEach((p, i) => i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))); g.stroke();
+    [[-0.5, 'A'], [0.5, 'B']].forEach(([x, l]) => { g.fillStyle = C.ink; g.beginPath(); g.arc(X([x, 0]), Y([x, 0]), 7, 0, TAU); g.fill(); txt(g, l, X([x, 0]), Y([x, 0]) + 12, C.ink, 14, 'center', 'top', 700); });
+    txt(g, `已放出的位错环:${FR.loops.length} 个(在视野内)`, 10, 8, C.ink, 13, 'left', 'top', 700);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 0, x1: 3, y0: 0, y1: 1.2, xl: 'R / L', yl: 'τ / τ_c' });
+    g.fillStyle = C.c2; g.globalAlpha = .12; g.fillRect(ax.X(0), ax.T, ax.X(0.5) - ax.X(0), ax.ph); g.globalAlpha = 1; txt(g, 'R < L/2 无法实现', ax.X(0.25), ax.T + 8, C.c2, 11, 'center', 'top', 700);
+    curve(g, r => 0.5 / r, 0.5, 3, ax.X, ax.Y, C.accent, 2.4);
+    g.strokeStyle = C.muted; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(ax.L, ax.Y(Math.min(1.2, P.tau12))); g.lineTo(ax.L + ax.pw, ax.Y(Math.min(1.2, P.tau12))); g.stroke(); g.setLineDash([]);
+    if (P.tau12 < 1) { const R = 0.5 / P.tau12; g.fillStyle = C.gap; g.beginPath(); g.arc(ax.X(R), ax.Y(P.tau12), 6, 0, TAU); g.fill(); txt(g, `稳定弯曲:R = ${R.toFixed(2)} L`, ax.X(R) + 8, ax.Y(P.tau12) - 6, C.gap, 12.5, 'left', 'bottom', 700); }
+    else txt(g, 'τ > τ_c:没有平衡位置,位错源开动', ax.L + ax.pw - 6, ax.T + 24, C.gap, 12.5, 'right', 'top', 700);
+    g.fillStyle = C.ink; g.beginPath(); g.arc(ax.X(0.5), ax.Y(1), 4, 0, TAU); g.fill(); txt(g, '半圆:τ_c = Gb/L', ax.X(0.5) + 6, ax.Y(1) - 4, C.ink, 12, 'left', 'bottom', 700);
+  }
+});
+
+// ⑬ 双交滑移增殖
+const ST13 = ['(a)螺型位错在 (111) 面 m 上滑移', '(b)遇到障碍,中间一段交滑移到相交的 n 面', '(c)再交滑移到与 m 平行的 m′ 面;AC、BD 段成为刃型割阶,不能随之运动', '(d)CD 两端被钉扎,在 m′ 面上以 F-R 源方式增殖'];
+STEPS.push({
+  tab: ['⑬ 双交滑移增殖', '交滑移 + F-R 源'],
+  aT: '双交滑移增殖机制(图 3-24,拖动旋转)', aS: '',
+  bT: '位错增殖的两种机制', bS: '',
+  ctl: [['stg13', '阶段', 0, 3, 1, v => ST13[v]]],
+  drag(x, y) { rotDrag(this, x, y); },
+  lesson: () => `<h3>⑬ 双交滑移增殖机制</h3>
+<p>螺型位错可以交滑移。设一螺型位错先在面心立方晶体的 {111} 晶面 m 上滑移,遇到障碍时通过交滑移转到与之相交的另一个 {111} 滑移面 n,绕过障碍后又转到与 m 平行的 m′ 面上。</p>
+<div class="chain">${ST13.slice(0, P.stg13 + 1).map(s => `<div>${s}</div>`).join('')}</div>
+<p>由于刃型位错 AC 和 BD 不能随螺型位错一起运动(它们的滑移面不是 m′),对 m′ 面上的位错 CD 来说,两端 C、D 被钉住,于是 CD 在 m′ 面上以弗兰克–瑞德源方式增殖位错。增殖出的位错环又可以双交滑移到与之平行的其他面上继续增殖。这种方法可以<b>迅速地增殖位错</b>,是非常有效的增殖机制。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, S = Math.min(W / 7, H / 4.6), p = q => pj(o, q, S, W / 2, H * 0.55), st = P.stg13, ang = 1.15, h = 1.3, yc = Math.cos(ang) * h, zc = Math.sin(ang) * h;
+    poly(g, [[-2.6, -2.2, 0], [2.6, -2.2, 0], [2.6, 0, 0], [-2.6, 0, 0]].map(p), C.accent, 0.15); poly(g, [[-1, 0, 0], [1, 0, 0], [1, yc, zc], [-1, yc, zc]].map(p), C.c2, 0.2); poly(g, [[-2.6, yc, zc], [2.6, yc, zc], [2.6, yc + 1.8, zc], [-2.6, yc + 1.8, zc]].map(p), '#7048E8', 0.15);
+    const lb = (q, t, c, sz = 13) => { const pp = p(q); txt(g, t, pp[0], pp[1], c, sz, 'center', 'middle', 700); }; lb([2.9, -1.2, 0], 'm', C.accent); lb([1.3, yc / 2, zc / 2], 'n', C.c2); lb([2.9, yc + 1, zc], 'm′', '#7048E8');
+    const ob = p([0, 0.12, 0]); g.fillStyle = C.ink; g.beginPath(); g.arc(ob[0], ob[1], 8, 0, TAU); g.fill();
+    const L = (pts, c, w) => line(g, pts.map(p), c, w);
+    if (st === 0) { const y = -1.6 + 1.4 * (0.5 + 0.5 * Math.sin(P.t * 1.5)); L([[-2.4, y, 0], [2.4, y, 0]], C.gap, 4); }
+    else { L([[-2.4, 0, 0], [-1, 0, 0]], C.gap, 4); L([[1, 0, 0], [2.4, 0, 0]], C.gap, 4); const t = st === 1 ? 0.55 : 1; L([[-1, 0, 0], [-1, yc * t, zc * t]], '#E67700', 4); L([[1, 0, 0], [1, yc * t, zc * t]], '#E67700', 4);
+      if (st === 1) L([[-1, yc * t, zc * t], [1, yc * t, zc * t]], C.gap, 4); else { if (st === 2) L([[-1, yc, zc], [1, yc, zc]], C.gap, 4); lb([-1.15, yc / 2, zc / 2 + 0.15], 'A→C', '#E67700', 12); lb([1.15, yc / 2, zc / 2 + 0.15], 'B→D', '#E67700', 12); lb([-1, yc - 0.15, zc + 0.15], 'C', C.ink); lb([1, yc - 0.15, zc + 0.15], 'D', C.ink); }
+      if (st === 3) { const ph = (P.t * 0.35) % 1; for (let r = 0; r < 3; r++) { const R = 0.55 + ((ph + r / 3) % 1) * 1.8, pts = []; for (let q = 0; q <= 60; q++) { const a = PI + PI * q / 60; pts.push([R * Math.cos(a) * 1.0, yc + 0.0 - R * Math.sin(a) * 0.55, zc]); } L(pts.filter(q => q[1] - yc < 1.8 && q[1] >= yc - 0.01), '#7048E8', 2.2); } L([[-1, yc, zc], [1, yc, zc]], C.gap, 3); } }
+    $('aSub').textContent = ST13[st];
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, it = [['弗兰克–瑞德源', '两端钉扎的位错段弯曲 → 绕过钉扎点 → 异号段相遇抵消 → 放出位错环,反复进行;临界切应力 τ_c = Gb/L'], ['双交滑移增殖', '螺型位错交滑移两次,在平行滑移面上留下两端被刃型割阶钉扎的段,成为新的 F-R 源;增殖出的位错环又可双交滑移,增殖很快']];
+    it.forEach(([a, b], i) => { const y = H * (0.12 + i * 0.45); txt(g, a, 10, y, C.accent, 15, 'left', 'middle', 700); let line0 = '', yy = y + 22; for (const ch of b) { line0 += ch; g.font = `12.5px ${C['f-ui']}`; if (g.measureText(line0).width > W - 24) { txt(g, line0, 10, yy, C.ink, 12.5, 'left', 'middle'); line0 = ''; yy += 18; } } if (line0) txt(g, line0, 10, yy, C.ink, 12.5, 'left', 'middle'); });
+  }
+});
+
+// ⑭ 位错塞积
+const PU = { x: [], N: 0 };
+function puN() { return Math.max(1, Math.round(0.7 * PI * P.tau14 * P.L14 * 0.1)); }
+function puInit() { PU.x = []; PU.N = puN(); }
+function puStep(dt) { const N = PU.N, f0 = 2 * N; if (PU.x.length < N && (PU.x.length === 0 || PU.x[PU.x.length - 1] < 0.9)) PU.x.push(1); const x = PU.x, n = x.length;
+  for (let i = 0; i < n; i++) { let f = -f0; for (let j = 0; j < n; j++) if (j !== i) f += 1 / (x[i] - x[j] || 1e-4); let dx = clamp(f * dt * 0.02, -0.01, 0.01); x[i] += dx; if (i === 0) x[i] = Math.max(0, x[i]); else x[i] = Math.max(x[i - 1] + 0.002, x[i]); x[i] = Math.min(1, x[i]); } }
+STEPS.push({
+  tab: ['⑭ 位错的塞积', 'N = kπτ₀L/Gb'],
+  aT: '同一位错源放出的刃型位错在晶界前塞积(图 3-25,按位错间相互排斥力实时计算)', aS: '越靠近障碍物位错越密集,后面的间距逐渐增大',
+  bT: '领先位错前方的应力集中 τ = Nτ₀', bS: '',
+  ctl: [['tau14', '外加分切应力 τ₀(×10⁻⁴ G)', 0.5, 5, 0.1, v => v.toFixed(1)], ['L14', '位错源到障碍的距离 L(×10³ b)', 1, 10, 0.1, v => v.toFixed(1)]],
+  btn: [['重新开始', puInit]],
+  enter() { puInit(); },
+  tick(dt) { if (puN() !== PU.N) puInit(); for (let k = 0; k < 30; k++) puStep(0.01); },
+  lesson: () => { const N = puN(); return `<h3>⑭ ${T('位错塞积')}</h3>
+<p>位错滑移时,如果在滑移面上遇到障碍物(例如晶粒边界),位错将塞积在障碍物前面,形成塞积群。这些位错来自同一位错源,具有相同的柏氏矢量。</p>
+<div class="chain"><div>领先位错主要受障碍物对它的阻力、外加切应力和其他位错的应力场作用;其他位错只受外加切应力和其他位错应力场的作用。在这些力的共同作用下,塞积群中各位错保持平衡:越靠近障碍物排列越密集,后面的间距逐渐增大。</div><div class="q">N = kπτ₀L / (Gb)(3-38)</div><div>k 为系数:螺型 k = 1,刃型 k = 1 − ν,混合型在二者之间;τ₀ 为滑移面上的外加分切应力;L 为位错源到障碍物的距离。</div><div class="q">障碍物受到的切应力 τ = Nτ₀(3-39)</div></div>
+<p>作用于障碍物的力比外应力放大了 N 倍——塞积群产生<b>应力集中</b>,这是晶体受外力作用后产生裂缝的重要机制。</p>
+<p><b>当前</b>(刃型,ν = 0.3):N = 0.7π × ${P.tau14.toFixed(1)}×10⁻⁴ × ${P.L14.toFixed(1)}×10³ ≈ ${N},领先位错处应力 ≈ ${N} τ₀。</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, x0 = W * 0.08, x1 = W * 0.08 + (W * 0.84) * P.L14 / 10, y = H * 0.55;
+    g.fillStyle = C.ink; g.fillRect(x0 - 14, H * 0.15, 10, H * 0.7); txt(g, '障碍物(晶界)', x0 - 9, H * 0.12, C.ink, 13, 'left', 'bottom', 700);
+    line(g, [[x0, y], [W - 10, y]], C.muted, 1.5, [6, 4]); g.fillStyle = C.c2; g.beginPath(); g.arc(x1, y, 8, 0, TAU); g.fill(); txt(g, '位错源', x1, y + 14, C.c2, 13, 'center', 'top', 700); txt(g, '滑移面', W - 12, y - 6, C.muted, 12, 'right', 'bottom');
+    PU.x.forEach(u => txt(g, '⊥', x0 + u * (x1 - x0), y, C.gap, 22, 'center', 'bottom', 700));
+    arrow(g, W * 0.6, H * 0.2, W * 0.45, H * 0.2, C.accent, 3); txt(g, 'τ₀', W * 0.61, H * 0.2, C.accent, 14, 'left', 'middle', 700);
+    line(g, [[x0, H * 0.78], [x1, H * 0.78]], C.ink, 1.2); txt(g, 'L', (x0 + x1) / 2, H * 0.8, C.ink, 13, 'center', 'top', 700);
+    txt(g, `已塞积 ${PU.x.length} / ${PU.N} 个位错`, W - 10, 8, C.ink, 13, 'right', 'top', 700);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, N = PU.x.length, ax = axes(g, W, H, { x0: 0, x1: 2, y0: 0, y1: 12, xl: '', yl: 'τ / τ₀', xt: [[0.5, '外加'], [1.5, '领先位错处']] });
+    [[0.5, 1, C.muted], [1.5, Math.max(1, N), C.gap]].forEach(([x, v, c]) => { g.fillStyle = c; g.globalAlpha = .6; g.fillRect(ax.X(x - 0.3), ax.Y(v), ax.X(0.6) - ax.X(0), ax.Y(0) - ax.Y(v)); g.globalAlpha = 1; txt(g, v + ' τ₀', ax.X(x), ax.Y(v) - 4, C.ink, 13, 'center', 'bottom', 700); });
+  }
+});
+
+// ⑮ 位错的交割
+const CS15 = ['两个柏氏矢量互相垂直的刃型位错', '两个柏氏矢量互相平行的刃型位错', '刃型位错与螺型位错', '两个螺型位错'];
+STEPS.push({
+  tab: ['⑮ 位错的交割', '割阶与扭折'],
+  aT: '运动位错 AB(红)扫过静止位错 CD(紫)(拖动旋转)', aS: '浅色平面 = AB 的滑移面 m;交割后产生的小段折线用橙色标出',
+  bT: '交割结果', bS: '',
+  ctl: [['cs15', '情况', 0, 3, 1, v => CS15[v]]],
+  drag(x, y) { rotDrag(this, x, y); },
+  lesson: () => `<h3>⑮ 位错的${T('交割')}</h3>
+<p>不同滑移面上运动的位错相遇时可能互相切割,结果在原来直的位错线上形成一段或几段一个原子间距大小的折线。不在原位错滑移面上的叫${T('割阶')},在滑移面上的叫${T('扭折')}。</p>
+<div class="chain">
+<div>${P.cs15 === 0 ? '<b>▶</b> ' : ''}<b>b 互相垂直的两个刃型位错</b>(图 3-26):b₁ 的 AB 在 m 面上运动,b₂ 的 CD 在 n 面上不动。AB 扫过后,n 两侧晶体相对移动 b₁,CD 被切成两段,形成折线 CPQD;PQ 是交割产生的<b>割阶</b>,由柏氏矢量守恒,它的柏氏矢量必是 b₂,是刃型位错,长度等于 b₁。在外力作用下,PQ 可在自己的滑移面上随 CD 一起运动。CD 的滑移也可能使 AB 交割,但 b₂ 与 AB 平行,AB 上不产生割阶。</div>
+<div>${P.cs15 === 1 ? '<b>▶</b> ' : ''}<b>线相互垂直、b 平行的两个刃型位错</b>:交割后两个位错在各自的滑移面上形成长度为一个原子间距的螺型位错段,仍在原滑移面上,称为<b>扭折</b>,对原位错运动影响不大。</div>
+<div>${P.cs15 === 2 ? '<b>▶</b> ' : ''}<b>刃型位错与螺型位错</b>(图 3-27):b₁ 的刃型 AB 穿过 b₂ 的螺型 CD。AB 变为折线 APQB,AP 与 QB 不在同一平面上,形成<b>割阶</b> PQ——一小段刃型位错,柏氏矢量 b₁,长度 b₂。CD 变成 CPQD,此处 PQ 是<b>扭折</b>,柏氏矢量 b₂,长度 b₁。</div>
+<div>${P.cs15 === 3 ? '<b>▶</b> ' : ''}<b>两个互相垂直的螺型位错</b>(图 3-28):交割后 AB 上形成割阶 PQ,它是纯刃型,柏氏矢量 b₁,长度 b₂。PQ 不能随 AB 滑移,只能作<b>攀移</b>运动,结果形成一系列空位或间隙原子。这种割阶对位错滑移起阻碍作用。</div></div>
+<p>通常两个位错交割后,每个位错线上都产生一小段曲折位错,其柏氏矢量与携带它们的位错相同,大小决定于与它相交的另一位错的柏氏矢量。无论割阶还是扭折,都使原来的位错线变长、能量增加,形成时需要供给能量,所以<b>交割对位错运动有阻碍作用</b>。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, S = Math.min(W / 7.5, H / 4.4), p = q => pj(o, q, S, W / 2, H * 0.55), cs = P.cs15, ph = (P.t * 0.18) % 1.25, xa = -2.2 + 4.4 * clamp(ph, 0, 1), b = 0.45, crossed = xa > 0;
+    poly(g, [[-2.5, -2.2, 0], [2.5, -2.2, 0], [2.5, 2.2, 0], [-2.5, 2.2, 0]].map(p), C.accent, 0.1);
+    const L = (pts, c, w = 4) => line(g, pts.map(p), c, w), lb = (q, t, c) => { const pp = p(q); txt(g, t, pp[0], pp[1], c, 13, 'center', 'middle', 700); };
+    // CD:沿 z,位于 x = 0, y = 0
+    const dz = crossed ? b : 0;
+    if (cs === 0 || cs === 1) { if (crossed) { L([[0, 0, -1.8], [0, 0, 0]], '#7048E8'); L([[0, 0, 0], [b, 0, 0]], '#E67700', 5); L([[b, 0, 0], [b, 0, 1.8]], '#7048E8'); } else L([[0, 0, -1.8], [0, 0, 1.8]], '#7048E8'); lb([0, 0, 2.05], 'C', '#7048E8'); lb([crossed ? b : 0, 0, -2.05], 'D', '#7048E8'); }
+    else { if (crossed) { L([[0, 0, -1.8], [0, 0, 0]], '#7048E8'); L([[0, 0, 0], [cs === 3 ? 0 : b, cs === 3 ? b : 0, 0]], '#E67700', 5); L([[cs === 3 ? 0 : b, cs === 3 ? b : 0, 0], [cs === 3 ? 0 : b, cs === 3 ? b : 0, 1.8]], '#7048E8'); } else L([[0, 0, -1.8], [0, 0, 1.8]], '#7048E8'); lb([0, 0, 2.05], 'C', '#7048E8'); lb([0, 0, -2.05], 'D', '#7048E8'); }
+    // AB:沿 y,在 m 面(z = 0)上沿 x 运动
+    if (!crossed || cs === 0) L([[xa, -2, 0], [xa, 2, 0]], C.gap);
+    else if (cs === 1) { L([[xa, -2, 0], [xa, 0, 0]], C.gap); L([[xa, 0, 0], [xa + b, 0, 0]], '#E67700', 5); L([[xa + b, 0, 0], [xa + b, 2, 0]], C.gap); }
+    else { L([[xa, -2, 0], [xa, 0, 0]], C.gap); L([[xa, 0, 0], [xa, 0, b]], '#E67700', 5); L([[xa, 0, b], [xa, 2, b]], C.gap); if (cs === 3) for (let x = 0.1; x < xa; x += 0.25) { const q = p([x, 0, b / 2]); g.strokeStyle = C.gap; g.setLineDash([3, 2]); g.lineWidth = 1.5; g.beginPath(); g.arc(q[0], q[1], 4, 0, TAU); g.stroke(); g.setLineDash([]); } }
+    lb([xa, -2.3, 0], 'A', C.gap); lb([xa + (crossed && cs === 1 ? b : 0), 2.3, crossed && cs >= 2 ? b : 0], 'B', C.gap);
+    const ar = (q0, q1, c, t) => { const a0 = p(q0), a1 = p(q1); arrow(g, a0[0], a0[1], a1[0], a1[1], c, 2.2); txt(g, t, a1[0] + 5, a1[1], c, 13, 'left', 'middle', 700); };
+    ar([-2.3, -2.6, 0], cs === 3 ? [-2.3, -1.6, 0] : [-1.3, -2.6, 0], C.gap, 'b₁'); ar([0.6, 0.6, 1.4], cs <= 1 ? (cs === 0 ? [0.6, 1.6, 1.4] : [1.6, 0.6, 1.4]) : [0.6, 0.6, 2.2], '#7048E8', 'b₂');
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, R = [['CD 上:割阶 PQ(刃型,b₂,长 b₁)', 'AB 上:无(b₂ ∥ AB)'], ['AB 上:扭折(螺型,长 b₂)', 'CD 上:扭折(螺型,长 b₁)'], ['AB 上:割阶 PQ(刃型,b₁,长 b₂)', 'CD 上:扭折(b₂,长 b₁)'], ['AB 上:割阶 PQ(纯刃型,b₁,长 b₂)', '只能攀移 → 留下一串空位或间隙原子']][P.cs15];
+    txt(g, CS15[P.cs15], 10, H * 0.15, C.accent, 14, 'left', 'middle', 700); R.forEach((r, i) => txt(g, r, 10, H * (0.38 + i * 0.2), C.ink, 13, 'left', 'middle', 700));
+    txt(g, '割阶:不在原滑移面上;扭折:在原滑移面上', 10, H * 0.85, C.muted, 12.5, 'left', 'middle');
+  }
+});
+/* ================= 框架 ================= */
+let cur = 0;
+$('tabs').innerHTML = STEPS.map((s, i) => `<button class="tab" data-s="${i}" aria-pressed="${i === 0}">${s.tab[0]}<small>${s.tab[1]}</small></button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setStep(+b.dataset.s); });
+function setStep(i) {
+  cur = i; const s = STEPS[i];
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === i)));
+  $('aTitle').textContent = s.aT; $('aSub').textContent = s.aS; $('bTitle').textContent = s.bT; $('bSub').textContent = s.bS;
+  if (typeof refreshLesson === 'function') refreshLesson(); else $('lesson').innerHTML = s.lesson(); if (typeof buildOps === 'function') buildOps(); if (s.enter) s.enter.call(s);
+  $('ctl').innerHTML = (s.ctl || []).map(([k, l, mn, mx, st]) => `<div class="field"><label for="c_${k}">${l}</label><output id="o_${k}"></output><input id="c_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}"></div>`).join('');
+  $('btns').innerHTML = (s.btn || []).map(([l], j) => `<button class="btn" data-b="${j}">${l}</button>`).join('');
+  $('read').hidden = true;
+  syncCtl();
+}
+$('ctl').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; P[k] = +e.target.value; if (k === 'a' || k === 'xi') getJ(); P.wanAuto = false; P.siAuto = false; if (k === 'pathS') P.playing = false; syncCtl(); });
+$('btns').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; STEPS[cur].btn[+b.dataset.b][1](); });
+function syncCtl(quiet) { (STEPS[cur].ctl || []).forEach(([k, , , , , f]) => { const el = $('c_' + k); if (!el) return; if (!quiet || document.activeElement !== el) el.value = P[k]; $('o_' + k).textContent = f(P[k]); }); }
+$('cvA').addEventListener('click', e => { const s = STEPS[cur]; if (!s.click) return; const r = e.currentTarget.getBoundingClientRect(); s.click.call(s, e.clientX - r.left, e.clientY - r.top); });
+
+{ const c = $('cvA'); let dn = false;
+  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { const s = STEPS[cur]; if (!s.drag) return; dn = true; c.setPointerCapture(e.pointerId); s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointermove', e => { const s = STEPS[cur]; c.style.cursor = s.drag ? 'crosshair' : 'default'; if (dn && s.drag) s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointerup', () => dn = false); c.addEventListener('pointercancel', () => dn = false); }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; P.t += dt;
+  const s = STEPS[cur]; if (s.tick) s.tick.call(s, dt);
+  if (cvs.cvA.w) s.drawA.call(s, begin('cvA')); if (cvs.cvB.w) s.drawB.call(s, begin('cvB'));
+  requestAnimationFrame(frame);
+}
+const themeRefresh = () => readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeRefresh);
+new MutationObserver(themeRefresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+readColors(); setStep(0); requestAnimationFrame(frame);
+
+var refreshLesson = function () { $('lesson').innerHTML = STEPS[cur].lesson(); };
+$('ctl').addEventListener('input', e => { refreshLesson(); if (e.target.dataset.k === 'tau12' && P.tau12 < 1) {} });
+window.sim = { P, STEPS, setStep, FR, PU, burgers, edgeAtoms };
+})();
+</script>
+
+</body>
+</html>
